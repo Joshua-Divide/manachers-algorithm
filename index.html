@@ -1,0 +1,3965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manacher's Algorithm — Palindrome Visual Monograph</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" onload="window.__katexReady&&window.__katexReady()"></script>
+<style>
+/* ═══════════════════════════════════════════════════════════════════════════
+   ARCHITECTURAL MONOGRAPH — Zero Gradients, Zero Broken Card Segments,
+   Semantic Color-Coded KaTeX Bound Directly to the Visual Stage
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root {
+  /* Flat matte architectural surfaces — zero gradients */
+  --bg:       #0c0e12;
+  --panel:    #11141a;
+  --elev:     #171b23;
+  --elev-2:   #1e232e;
+  --line:     #222835;
+  --line-hi:  #343d50;
+
+  /* Editorial ink hierarchy */
+  --ink:      #efede7;
+  --ink-2:    #a4acb9;
+  --ink-3:    #5e6678;
+
+  /* Unified Semantic Math <-> Stage Colors (matched inside KaTeX \textcolor) */
+  --c-fn:     #2dd4bf;  /* functions: dp, P, s, min */
+  --c-fn-bg:  rgba(45, 212, 191, 0.12);
+  --c-i:      #f0a83a;  /* i, l (start / left / active center) */
+  --c-i-bg:   rgba(240, 168, 58, 0.13);
+  --c-j:      #f06a61;  /* j, r, R (end / right / right boundary) */
+  --c-j-bg:   rgba(240, 106, 97, 0.13);
+  --c-c:      #a78bfa;  /* c, C (symmetry center axis) */
+  --c-c-bg:   rgba(167, 139, 250, 0.14);
+  --c-mir:    #60a5fa;  /* mirror 2C-i / inner dp[i+1][j-1] */
+  --c-mir-bg: rgba(96, 165, 250, 0.14);
+  --c-ok:     #4ade80;  /* verified match / palindrome / true */
+  --c-ok-bg:  rgba(74, 222, 128, 0.12);
+  --c-bad:    #f87171;  /* mismatch / false */
+  --c-bad-bg: rgba(248, 113, 113, 0.12);
+  --c-best:   #f5cb5c;  /* longest palindrome crown */
+  --c-best-bg:rgba(245, 203, 92, 0.13);
+
+  --sans:  'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --serif: 'Newsreader', Georgia, serif;
+  --mono:  'JetBrains Mono', ui-monospace, Consolas, monospace;
+
+  --ease:   cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --study-w: clamp(380px, 31vw, 456px);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 1.5px solid var(--c-i); outline-offset: 2px; }
+
+/* Dedicated Canvas VFX Overlay */
+#vfxCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 50;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SEAMLESS TWO-WING ARCHITECTURAL SHELL (Zero Stacked Cards!)
+   ═══════════════════════════════════════════════════════════════════════════ */
+.studio {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* LEFT WING: One continuous open drafting canvas */
+.canvas-pane {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background-color: var(--bg);
+  /* Crisp 1px SVG registration dots — zero CSS gradients */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Ccircle cx='1' cy='1' r='0.85' fill='%23252c3b'/%3E%3C/svg%3E");
+  display: flex;
+  flex-direction: column;
+  padding: 64px 28px 74px 28px;
+  overflow: hidden;
+}
+
+/* ─── FLOATING CONTROLS INSIDE CANVAS-PANE (No Full Top Bar!) ─── */
+.float-tl {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.emblem {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--elev);
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  color: var(--c-best);
+  flex-shrink: 0;
+}
+
+.mode-dock {
+  position: relative;
+  height: 38px;
+  padding: 3px;
+  background: var(--elev);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.mode-slider {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  background: var(--elev-2);
+  border: 1px solid var(--line-hi);
+  border-radius: 7px;
+  transition: left 0.36s var(--ease), width 0.36s var(--ease);
+  pointer-events: none;
+}
+.mode-btn {
+  position: relative;
+  z-index: 1;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+  transition: color 0.22s;
+  white-space: nowrap;
+}
+.mode-btn:hover { color: var(--ink); }
+.mode-btn.on { color: var(--ink); font-weight: 600; }
+.mode-btn .cx {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  color: var(--ink-3);
+}
+.mode-btn.on .cx { color: var(--c-i); }
+.mode-btn.on[data-mode="expand"] .cx { color: var(--c-ok); }
+.mode-btn.on[data-mode="manacher"] .cx { color: var(--c-mir); }
+
+.float-tr {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fab-pill {
+  height: 38px;
+  padding: 3px;
+  background: var(--elev);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.fab {
+  position: relative;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  border: 1px solid transparent;
+  transition: background 0.16s, color 0.16s, border-color 0.16s, transform 0.14s var(--spring);
+  white-space: nowrap;
+}
+.fab.icon { width: 30px; padding: 0; }
+.fab svg { width: 15px; height: 15px; flex-shrink: 0; }
+.fab:hover { background: var(--elev-2); color: var(--ink); border-color: var(--line); }
+.fab:active { transform: scale(0.94); }
+.fab.accent { color: var(--c-i); }
+.fab.rolling svg { animation: diceSpin 0.52s var(--spring); }
+@keyframes diceSpin {
+  0%   { transform: rotate(0) scale(1); }
+  45%  { transform: rotate(200deg) scale(0.8); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+/* Tooltips anchored safely inside canvas */
+.fab[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--elev-2);
+  border: 1px solid var(--line-hi);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 10px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition: opacity 0.15s, transform 0.15s;
+  z-index: 60;
+}
+.fab[data-tip]:hover::after { opacity: 1; transform: translateY(0); }
+
+/* Show Study Panel re-open FAB only when Study Panel is collapsed */
+#fabOpenStudy { display: none; }
+.studio.study-closed #fabOpenStudy { display: inline-flex; }
+
+/* Hide extra mode tags smoothly when study column is open & stage gets compact */
+@media (max-width: 1480px) {
+  .studio:not(.study-closed) .mode-btn .cx { display: none; }
+  .studio:not(.study-closed) .mode-btn { padding: 0 9px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   UNIFIED OPEN VISUAL STAGES (Zero Card Boxes, Zero Wasted Vertical Space!)
+   ═══════════════════════════════════════════════════════════════════════════ */
+.stage-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: none;
+  flex-direction: column;
+}
+.stage-view.on {
+  display: flex;
+  animation: stageIn 0.35s var(--ease);
+}
+@keyframes stageIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ─── STAGE 1 & 2: SEAMLESS STRING RIBBON + MATRIX (Brute Force & DP Table) ─── */
+.ribbon-band {
+  position: relative;
+  flex-shrink: 0;
+  height: 126px;
+  width: 100%;
+  cursor: pointer;
+}
+#ribbonSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+#ribbonSvg path { fill: none; stroke-linecap: round; }
+#ribbonSvg .arc-ok   { stroke: var(--c-ok); stroke-width: 1.9; }
+#ribbonSvg .arc-bad  { stroke: var(--c-bad); stroke-width: 2; }
+#ribbonSvg .arc-base { stroke: var(--ink-3); stroke-width: 1.4; }
+#ribbonSvg .arc-draw {
+  stroke-dasharray: var(--alen);
+  stroke-dashoffset: var(--alen);
+  animation: drawArc 0.4s var(--ease) forwards;
+}
+@keyframes drawArc { to { stroke-dashoffset: 0; } }
+#ribbonSvg .inner-br  { stroke: var(--c-mir); stroke-width: 2; }
+#ribbonSvg .inner-lbl { font-family: var(--mono); font-size: 10px; font-weight: 600; fill: var(--c-mir); }
+
+.s-tile {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: left 0.38s var(--ease), top 0.38s var(--ease), opacity 0.24s;
+}
+.s-box {
+  width: var(--tw);
+  height: var(--th);
+  border-radius: 8px;
+  background: var(--elev);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--serif);
+  font-size: var(--tfs);
+  font-weight: 500;
+  color: var(--ink);
+  position: relative;
+  transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.26s var(--spring);
+}
+.s-idx {
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  color: var(--ink-3);
+}
+.s-tile.dimmed { opacity: 0.26; }
+.s-tile.in-span .s-box { background: var(--elev-2); border-color: var(--line-hi); }
+.s-tile.in-span .s-idx { color: var(--ink-2); }
+.s-tile.in-inner .s-box { background: var(--c-mir-bg); border-color: var(--c-mir); }
+.s-tile.cmp-ok .s-box { background: var(--c-ok-bg); border-color: var(--c-ok); color: var(--c-ok); transform: translateY(-4px); }
+.s-tile.cmp-bad .s-box { background: var(--c-bad-bg); border-color: var(--c-bad); color: var(--c-bad); }
+.s-tile.is-best .s-box::after {
+  content: '';
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: -4px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--c-best);
+}
+.s-tile.hov .s-box { border-color: var(--c-mir); color: var(--c-mir); }
+
+.ptr-pin {
+  position: absolute;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+  transition: left 0.32s var(--ease), top 0.32s var(--ease), opacity 0.2s;
+}
+.ptr-pin i {
+  width: 0; height: 0;
+  border-left: 4.5px solid transparent;
+  border-right: 4.5px solid transparent;
+  border-bottom: 6px solid var(--c-i);
+}
+.ptr-pin span { font-family: var(--mono); font-size: 10.5px; font-weight: 700; color: var(--c-i); line-height: 1; }
+.ptr-pin.right i { border-bottom-color: var(--c-j); }
+.ptr-pin.right span { color: var(--c-j); }
+.ptr-pin.oob { opacity: 0.38; }
+
+/* Hairline bridge (NOT a box border — delicate centered divider) */
+.stage-hairline {
+  width: min(560px, 72%);
+  height: 1px;
+  margin: 2px auto 6px;
+  background: var(--line);
+  flex-shrink: 0;
+}
+
+/* Matrix Arena fills ALL remaining vertical space */
+.matrix-arena {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.matrix-tools {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.seg-toggle {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--elev);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  gap: 2px;
+}
+.seg-toggle button {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--ink-2);
+  transition: background 0.18s, color 0.18s;
+}
+.seg-toggle button.on { background: var(--elev-2); color: var(--ink); font-weight: 600; }
+
+.stage-tag {
+  position: absolute;
+  bottom: 6px;
+  left: 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+#matrixBoard {
+  position: relative;
+  --cw: 46px;
+}
+.m-cell {
+  position: absolute;
+  left: 0; top: 0;
+  width: var(--cw); height: var(--cw);
+  transition: transform 0.65s var(--ease), opacity 0.25s;
+  cursor: pointer;
+}
+.m-sq {
+  position: absolute;
+  inset: 2.5px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  transition: transform 0.65s var(--ease), background 0.2s, border-color 0.2s;
+}
+#matrixBoard.pyr .m-sq { transform: rotate(45deg) scale(0.68); border-radius: 4px; }
+.m-lb {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: calc(var(--cw) * 0.3);
+  font-weight: 600;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+#matrixBoard.pyr .m-lb { font-size: calc(var(--cw) * 0.24); }
+
+/* Unused lower triangle (SVG diagonal hatch — zero CSS gradients!) */
+.m-cell.unused { cursor: default; pointer-events: none; }
+.m-cell.unused .m-sq {
+  border-color: rgba(34, 40, 53, 0.5);
+  background-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M-1,1 l2,-2 M0,8 l8,-8 M7,9 l2,-2' stroke='%23283042' stroke-width='1'/%3E%3C/svg%3E");
+}
+#matrixBoard.pyr .m-cell.unused { opacity: 0; }
+
+.m-cell.dimmed { opacity: 0.3; }
+.m-cell.in-lane .m-sq { border-color: var(--line-hi); }
+.m-cell:hover .m-sq { border-color: var(--c-mir); }
+.m-cell.st-void .m-sq { border-style: dashed; border-color: var(--ink-3); }
+.m-cell.st-pal .m-sq, .m-cell.st-T .m-sq { background: var(--c-ok-bg); border-color: rgba(74, 222, 128, 0.55); }
+.m-cell.st-pal .m-lb, .m-cell.st-T .m-lb { color: var(--c-ok); }
+.m-cell.st-np .m-sq, .m-cell.st-F .m-sq { background: rgba(248, 113, 113, 0.05); border-color: rgba(248, 113, 113, 0.25); }
+.m-cell.st-np .m-lb, .m-cell.st-F .m-lb { color: rgba(248, 113, 113, 0.45); }
+.m-cell.is-best .m-sq { background: var(--c-best-bg); border-color: var(--c-best); border-width: 1.5px; }
+.m-cell.is-best .m-lb { color: var(--c-best); }
+.m-cell.is-dep { z-index: 4; }
+.m-cell.is-dep .m-sq { border-color: var(--c-mir); border-width: 2px; background: var(--c-mir-bg); }
+.m-cell.is-dep .m-lb { color: var(--c-mir); }
+.m-cell.is-echo { z-index: 4; }
+.m-cell.is-echo .m-sq { border-color: var(--c-i); border-style: dashed; border-width: 1.5px; background: var(--c-i-bg); }
+.m-cell.is-cur { z-index: 6; }
+.m-cell.is-cur .m-sq { border-color: var(--c-i); border-width: 2px; box-shadow: 0 0 0 3px rgba(240, 168, 58, 0.16); }
+.m-cell.is-cur.st-pal .m-sq, .m-cell.is-cur.st-T .m-sq { border-color: var(--c-ok); box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.18); }
+.m-cell.is-cur.st-np .m-sq, .m-cell.is-cur.st-F .m-sq { border-color: var(--c-bad); box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.18); }
+.m-cell.is-cur.is-best .m-sq { border-color: var(--c-best); box-shadow: 0 0 0 3px rgba(245, 203, 92, 0.22); }
+
+/* Color-matched Axis Labels: Row i = Amber, Col j = Coral! */
+.m-ax {
+  position: absolute;
+  left: 0; top: 0;
+  width: var(--cw); height: var(--cw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: transform 0.65s var(--ease), opacity 0.3s;
+}
+.m-ax b { font-family: var(--serif); font-size: calc(var(--cw) * 0.44); font-weight: 500; color: var(--ink-2); line-height: 1; }
+.m-ax i { font-family: var(--mono); font-style: normal; font-size: calc(var(--cw) * 0.22); color: var(--ink-3); margin-top: 2px; }
+.m-ax.row.active-i b, .m-ax.row.active-i i { color: var(--c-i); font-weight: 700; }
+.m-ax.col.active-j b, .m-ax.col.active-j i { color: var(--c-j); font-weight: 700; }
+.m-ax.col.in-span b { color: var(--ink); }
+.m-ax.len-ax b { font-family: var(--mono); font-size: calc(var(--cw) * 0.25); color: var(--ink-3); }
+.m-ax.len-ax.active-i b { color: var(--c-i); }
+.m-ax.hide { opacity: 0; }
+
+#matrixSvg {
+  position: absolute;
+  left: 0; top: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 8;
+}
+#matrixSvg .xh-i { stroke: var(--c-i); stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.55; }
+#matrixSvg .xh-j { stroke: var(--c-j); stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.55; }
+#matrixSvg .span-bar { stroke: var(--c-fn); stroke-width: 2.5; stroke-linecap: round; }
+#matrixSvg .cone { fill: rgba(240, 168, 58, 0.06); stroke: var(--c-i); stroke-width: 1; stroke-dasharray: 3 3; }
+#matrixSvg .dep-arc { fill: none; stroke: var(--c-mir); stroke-width: 2.2; stroke-dasharray: 5 3; animation: dashFlow 0.65s linear infinite; }
+#matrixSvg .echo-arc { fill: none; stroke: var(--c-i); stroke-width: 1.6; stroke-dasharray: 3 3; }
+@keyframes dashFlow { to { stroke-dashoffset: -16; } }
+
+/* ─── STAGE 3: UNIFIED EXPAND AROUND CENTER (String + Mirror Laser + 2n-1 Radar Fused!) ─── */
+.expand-unified {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+#expandSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 4;
+}
+#expandSvg path { fill: none; stroke-linecap: round; }
+#expandSvg .arc-ok  { stroke: var(--c-ok); stroke-width: 2; }
+#expandSvg .arc-bad { stroke: var(--c-bad); stroke-width: 2.2; }
+#expandSvg .arc-draw { stroke-dasharray: var(--alen); stroke-dashoffset: var(--alen); animation: drawArc 0.38s var(--ease) forwards; }
+#expandSvg .mirror-laser { stroke: var(--c-c); stroke-width: 1.6; stroke-dasharray: 5 4; }
+#expandSvg .caliper { fill: rgba(167, 139, 250, 0.06); stroke: var(--c-c); stroke-width: 1.4; }
+#expandSvg .base-axis { stroke: var(--line-hi); stroke-width: 1; }
+
+.ex-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-hi);
+  background: var(--bg);
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--ink-3);
+  cursor: pointer;
+  z-index: 6;
+  transition: all 0.25s var(--ease);
+}
+.ex-node.gap {
+  width: 13px; height: 13px;
+  border-radius: 2px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  font-size: 0;
+}
+.ex-node.done { border-color: rgba(74, 222, 128, 0.5); color: var(--c-ok); }
+.ex-node.cur {
+  border-color: var(--c-c);
+  background: var(--c-c);
+  color: var(--bg);
+  font-weight: 700;
+  transform: translate(-50%, -50%) scale(1.24);
+}
+.ex-node.gap.cur { transform: translate(-50%, -50%) rotate(45deg) scale(1.26); }
+.ex-node.best-c { border-color: var(--c-best); color: var(--c-best); }
+
+.ex-bar-col {
+  position: absolute;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  pointer-events: none;
+  z-index: 5;
+}
+.ex-bar-num {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-3);
+  margin-bottom: 5px;
+  opacity: 0;
+  transition: opacity 0.22s, color 0.22s;
+}
+.ex-bar-col.done .ex-bar-num, .ex-bar-col.cur .ex-bar-num { opacity: 1; }
+.ex-bar-col.cur .ex-bar-num { color: var(--c-c); }
+.ex-bar-col.best-c .ex-bar-num { color: var(--c-best); }
+
+.ex-bar {
+  width: var(--bw);
+  height: 3px;
+  border-radius: 4px 4px 1px 1px;
+  background: var(--elev);
+  border: 1px solid var(--line);
+  transition: height 0.4s var(--spring), background 0.22s, border-color 0.22s;
+}
+.ex-bar-col.done .ex-bar { background: var(--c-ok-bg); border-color: rgba(74, 222, 128, 0.5); }
+.ex-bar-col.cur .ex-bar { background: var(--c-c-bg); border-color: var(--c-c); }
+.ex-bar-col.best-c .ex-bar { background: var(--c-best-bg); border-color: var(--c-best); }
+
+.ex-cidx {
+  margin-top: 6px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  color: var(--ink-3);
+}
+.ex-bar-col.cur .ex-cidx { color: var(--c-c); font-weight: 700; }
+
+.ex-foot {
+  position: absolute;
+  left: 0; right: 0; bottom: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+.ex-foot span { display: inline-flex; align-items: center; gap: 6px; }
+.dot-ico { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--ink-2); }
+.dia-ico { width: 8px; height: 8px; border-radius: 1.5px; border: 1.5px solid var(--ink-2); transform: rotate(45deg); }
+
+/* ─── STAGE 4: UNIFIED MANACHER STACK (HUD + s -> T[] -> Mirror Spans -> P[] -> Callout -> R) ─── */
+.man-unified {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 2px 6px 8px;
+}
+.man-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.mir-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--line-hi);
+  background: var(--elev);
+  color: var(--ink-2);
+  transition: all 0.22s;
+}
+.mir-status i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.mir-status.off    { color: var(--c-i);   background: var(--c-i-bg);   border-color: rgba(240,168,58,0.45); }
+.mir-status.exact  { color: var(--c-mir); background: var(--c-mir-bg); border-color: rgba(96,165,250,0.45); }
+.mir-status.touch  { color: var(--c-c);   background: var(--c-c-bg);   border-color: rgba(167,139,250,0.45); }
+.mir-status.cutoff { color: var(--c-bad); background: var(--c-bad-bg); border-color: rgba(248,113,113,0.5); }
+.mir-status.expand { color: var(--c-ok);  background: var(--c-ok-bg);  border-color: rgba(74,222,128,0.45); }
+.mir-status.fn     { color: var(--c-fn);  background: var(--c-fn-bg);  border-color: rgba(45,212,191,0.45); }
+
+.man-vs {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-3);
+}
+.man-vs span b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.man-vs .saved b { color: var(--c-fn); }
+
+.man-grid-box {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+#manSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 6;
+}
+#manSvg .map-drop  { stroke: var(--line-hi); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.5; }
+#manSvg .env-rect  { fill: rgba(167, 139, 250, 0.06); stroke: var(--c-c); stroke-width: 1.5; }
+#manSvg .env-c     { stroke: var(--c-c); stroke-width: 1.5; stroke-dasharray: 4 3; }
+#manSvg .wall-l    { stroke: var(--c-c); stroke-width: 2.2; }
+#manSvg .wall-r    { stroke: var(--c-j); stroke-width: 2.4; }
+#manSvg .mir-arc   { fill: none; stroke: var(--c-mir); stroke-width: 2.2; stroke-dasharray: var(--mlen); stroke-dashoffset: var(--mlen); animation: drawArc 0.44s var(--ease) forwards; }
+#manSvg .dist-line { stroke: var(--c-j); stroke-width: 1.6; stroke-dasharray: 3 2; }
+#manSvg .twin-span { fill: none; stroke: var(--c-mir); stroke-width: 2.2; }
+#manSvg .spill-span{ fill: none; stroke: var(--c-bad); stroke-width: 2.2; stroke-dasharray: 4 2; }
+#manSvg .safe-span { fill: none; stroke: var(--c-fn); stroke-width: 2.2; }
+#manSvg .mc-ok     { fill: none; stroke: var(--c-ok); stroke-width: 2; }
+#manSvg .mc-bad    { fill: none; stroke: var(--c-bad); stroke-width: 2; }
+#manSvg text       { font-family: var(--mono); font-size: 10px; font-weight: 600; }
+
+.man-row-cap {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--mono);
+  font-size: 9.8px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin-bottom: 5px;
+}
+.man-row-cap b { color: var(--c-c); font-weight: 600; }
+
+.man-track {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  gap: 3px;
+  width: 100%;
+}
+
+/* Original s[k] row mapped directly above odd T[2k+1] slots! */
+.ms-cell {
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--elev);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink);
+  position: relative;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.ms-cell.blank { visibility: hidden; pointer-events: none; }
+.ms-cell.in-span { border-color: var(--line-hi); background: var(--elev-2); }
+.ms-cell.is-best { border-color: var(--c-best); color: var(--c-best); }
+
+/* Dedicated Arc Canopy between s[] and T[] — generous headroom for arcs + calipers */
+.man-canopy {
+  height: 74px;
+  flex-shrink: 0;
+}
+
+.mt-cell {
+  height: 38px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--elev);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--serif);
+  font-size: 16.5px;
+  color: var(--ink);
+  transition: all 0.2s;
+}
+.mt-cell.sent    { background: var(--panel); border-style: dashed; font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+.mt-cell.in-env  { border-color: rgba(167, 139, 250, 0.42); }
+.mt-cell.in-safe { background: var(--c-fn-bg); border-color: rgba(45, 212, 191, 0.6); }
+.mt-cell.spill-l { background: var(--c-bad-bg); border-color: rgba(248, 113, 113, 0.65); border-style: dashed; }
+.mt-cell.is-c    { border-color: var(--c-c); background: var(--c-c-bg); color: var(--c-c); }
+.mt-cell.is-r    { border-right-color: var(--c-j); border-right-width: 2.5px; }
+.mt-cell.is-mir  { border-color: var(--c-mir); background: var(--c-mir-bg); color: var(--c-mir); }
+.mt-cell.is-i    { border-color: var(--c-i); background: var(--c-i-bg); color: var(--c-i); transform: translateY(-2px); }
+.mt-cell.cmp-ok  { border-color: var(--c-ok); background: var(--c-ok-bg); color: var(--c-ok); }
+.mt-cell.cmp-bad { border-color: var(--c-bad); background: var(--c-bad-bg); color: var(--c-bad); }
+.mt-cell.is-best { border-color: var(--c-best); }
+
+.mi-cell {
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  color: var(--ink-3);
+  padding: 5px 0 4px;
+}
+.mi-cell.hi-i   { color: var(--c-i); font-weight: 700; }
+.mi-cell.hi-c   { color: var(--c-c); font-weight: 700; }
+.mi-cell.hi-mir { color: var(--c-mir); font-weight: 700; }
+
+/* Dedicated 26px lane below indices for twin-span & safe-span horizontal brackets */
+.man-span-lane {
+  height: 26px;
+  flex-shrink: 0;
+}
+
+.mp-cell {
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: all 0.22s;
+}
+.mp-cell.set    { color: var(--ink); background: var(--elev); }
+.mp-cell.is-mir { border-color: var(--c-mir); background: var(--c-mir-bg); color: var(--c-mir); }
+.mp-cell.is-i   { border-color: var(--c-i); background: var(--c-i-bg); color: var(--c-i); }
+.mp-cell.is-best{ border-color: var(--c-best); background: var(--c-best-bg); color: var(--c-best); }
+
+.man-pillars {
+  display: grid;
+  gap: 3px;
+  height: 82px;
+  align-items: start;
+  margin-top: 6px;
+}
+.mp-pcol { height: 100%; display: flex; justify-content: center; }
+.mp-bar {
+  width: 64%;
+  height: 2px;
+  border-radius: 1px 1px 4px 4px;
+  background: var(--elev-2);
+  transition: height 0.36s var(--spring), background 0.2s;
+}
+.mp-bar.set    { background: rgba(45, 212, 191, 0.42); }
+.mp-bar.is-mir { background: var(--c-mir); }
+.mp-bar.is-i   { background: var(--c-i); }
+.mp-bar.is-best{ background: var(--c-best); }
+
+/* On-Stage Live Color-Coded Callout Bar (visible right on the canvas!) */
+.man-callout {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--c-fn);
+  font-family: var(--serif);
+  font-size: 14.5px;
+  line-height: 1.48;
+  color: var(--ink-2);
+  transition: border-left-color 0.22s;
+}
+.man-callout.off    { border-left-color: var(--c-i); }
+.man-callout.exact  { border-left-color: var(--c-mir); }
+.man-callout.touch  { border-left-color: var(--c-c); }
+.man-callout.cutoff { border-left-color: var(--c-bad); }
+.man-callout.expand { border-left-color: var(--c-ok); }
+.man-callout b { color: var(--ink); font-weight: 600; }
+.man-callout .katex { font-size: 0.96em; }
+
+.r-meter {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--ink-2);
+}
+.r-meter .r-tag { color: var(--c-j); font-weight: 600; }
+.r-track {
+  flex: 1;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--elev);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.r-fill {
+  height: 100%;
+  background: var(--c-j);
+  transition: width 0.36s var(--ease);
+}
+
+/* ─── BOTTOM FLOATING TRANSPORT CAPSULE (Centered inside canvas-pane!) ─── */
+.transport-float {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  height: 48px;
+  width: min(640px, calc(100% - 40px));
+  padding: 0 10px 0 7px;
+  background: var(--elev);
+  border: 1px solid var(--line-hi);
+  border-radius: 13px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.t-btn {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: var(--ink-2);
+  transition: background 0.15s, color 0.15s, transform 0.12s;
+  flex-shrink: 0;
+}
+.t-btn svg { width: 15px; height: 15px; }
+.t-btn:hover { background: var(--elev-2); color: var(--ink); }
+.t-btn:active { transform: scale(0.92); }
+.t-btn.play-main { width: 38px; height: 34px; background: var(--ink); color: var(--bg); }
+.t-btn.play-main:hover { background: var(--c-i); color: var(--bg); }
+
+.scrub-wrap {
+  position: relative;
+  flex: 1;
+  height: 32px;
+  margin: 0 6px;
+  cursor: ew-resize;
+  touch-action: none;
+  min-width: 80px;
+}
+#scrubCv { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scrub-head {
+  position: absolute;
+  top: 4px; bottom: 4px;
+  width: 2px; margin-left: -1px;
+  background: var(--c-i);
+  pointer-events: none;
+  transition: left 0.16s var(--ease);
+}
+.scrub-head::before {
+  content: '';
+  position: absolute;
+  top: -2px; left: -3px;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--c-i);
+}
+.scrub-tip {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  transform: translateX(-50%);
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: var(--elev-2);
+  border: 1px solid var(--line-hi);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--ink);
+  white-space: nowrap;
+  pointer-events: none;
+  display: none;
+}
+.scrub-tip em { font-style: normal; color: var(--c-i); margin-right: 5px; }
+
+.spd-btn {
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 40px;
+}
+.spd-btn:hover { border-color: var(--c-i); }
+.t-count {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-3);
+  padding: 0 5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.t-count b { color: var(--ink); }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   RIGHT WING: COLLAPSIBLE EDITORIAL STUDY COLUMN (Multi-Line Color-Coded KaTeX!)
+   ═══════════════════════════════════════════════════════════════════════════ */
+.study-pane {
+  width: var(--study-w);
+  height: 100%;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+  flex-shrink: 0;
+  overflow: hidden;
+  transition: width 0.42s var(--ease), border-color 0.3s;
+  position: relative;
+  z-index: 32;
+}
+.studio.study-closed .study-pane {
+  width: 0;
+  border-left-color: transparent;
+}
+.study-inner {
+  width: var(--study-w);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.study-head {
+  height: 62px;
+  padding: 0 22px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+.study-tabs {
+  display: flex;
+  gap: 20px;
+  height: 100%;
+}
+.s-tab {
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-3);
+  transition: color 0.2s;
+}
+.s-tab:hover { color: var(--ink-2); }
+.s-tab.on { color: var(--ink); font-weight: 600; }
+.s-tab.on::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 2px;
+  background: var(--c-i);
+}
+
+.collapse-btn {
+  width: 30px; height: 30px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  color: var(--ink-3);
+  border: 1px solid transparent;
+  transition: all 0.18s;
+}
+.collapse-btn:hover { background: var(--elev); color: var(--ink); border-color: var(--line); }
+
+.study-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px 26px 22px;
+  display: flex;
+  flex-direction: column;
+}
+.spane { display: none; flex: 1; flex-direction: column; }
+.spane.on { display: flex; animation: spaneIn 0.28s var(--ease); }
+@keyframes spaneIn { from { opacity: 0; transform: translateX(6px); } to { opacity: 1; transform: none; } }
+
+/* ─── TAB 1: EXPLAIN (Spacious Multi-Line Prose + Color-Coded KaTeX Formula Plate!) ─── */
+.step-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.step-num {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-3);
+  letter-spacing: 0.08em;
+}
+.step-num b { color: var(--ink); font-size: 13px; }
+.step-pill {
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid var(--line-hi);
+  background: var(--elev);
+  color: var(--ink-2);
+}
+.step-pill.ok   { background: var(--c-ok-bg);   color: var(--c-ok);   border-color: rgba(74,222,128,0.4); }
+.step-pill.bad  { background: var(--c-bad-bg);  color: var(--c-bad);  border-color: rgba(248,113,113,0.4); }
+.step-pill.mir  { background: var(--c-mir-bg);  color: var(--c-mir);  border-color: rgba(96,165,250,0.4); }
+.step-pill.best { background: var(--c-best-bg); color: var(--c-best); border-color: rgba(245,203,92,0.5); }
+.step-pill.i    { background: var(--c-i-bg);    color: var(--c-i);    border-color: rgba(240,168,58,0.45); }
+.step-pill.c    { background: var(--c-c-bg);    color: var(--c-c);    border-color: rgba(167,139,250,0.45); }
+
+.step-heading {
+  font-family: var(--sans);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin-bottom: 18px;
+}
+
+/* Color-Coded Live Formula Plate */
+.formula-plate {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--c-fn);
+  border-radius: 8px;
+  padding: 15px 16px;
+  margin-bottom: 10px;
+  overflow-x: auto;
+  transition: border-left-color 0.25s;
+}
+.formula-plate.ok   { border-left-color: var(--c-ok); }
+.formula-plate.bad  { border-left-color: var(--c-bad); }
+.formula-plate.mir  { border-left-color: var(--c-mir); }
+.formula-plate.best { border-left-color: var(--c-best); }
+.formula-plate.c    { border-left-color: var(--c-c); }
+.formula-plate.i    { border-left-color: var(--c-i); }
+.formula-plate .katex-display { margin: 0; text-align: left; }
+.formula-plate .katex { font-size: 1.06em; }
+
+/* Subtle inline symbol color key right beneath the formula */
+.sym-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-bottom: 22px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ink-3);
+}
+.sym-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.sym-legend i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+/* Spacious Multi-Line Editorial Narration */
+.prose {
+  font-family: var(--serif);
+  font-size: 16.5px;
+  line-height: 1.68;
+  color: var(--ink-2);
+}
+.prose.swap { animation: proseIn 0.28s var(--ease); }
+@keyframes proseIn { from { opacity: 0.35; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.prose p + p { margin-top: 13px; }
+.prose b { color: var(--ink); font-weight: 600; }
+.prose .katex { font-size: 0.98em; }
+.prose .tok {
+  font-family: var(--mono);
+  font-size: 0.84em;
+  padding: 1px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.tok.ok   { background: var(--c-ok-bg);   color: var(--c-ok); }
+.tok.bad  { background: var(--c-bad-bg);  color: var(--c-bad); }
+.tok.i    { background: var(--c-i-bg);    color: var(--c-i); }
+.tok.j    { background: var(--c-j-bg);    color: var(--c-j); }
+.tok.c    { background: var(--c-c-bg);    color: var(--c-c); }
+.tok.mir  { background: var(--c-mir-bg);  color: var(--c-mir); }
+.tok.best { background: var(--c-best-bg); color: var(--c-best); }
+.tok.fn   { background: var(--c-fn-bg);   color: var(--c-fn); }
+
+/* Pinned Live Telemetry Footer inside Explain Tab (zero broken card!) */
+.study-foot {
+  margin-top: auto;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.best-banner {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.best-banner .lbl {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.best-banner .val {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 24px;
+  color: var(--c-best);
+  line-height: 1.1;
+}
+.best-banner .meta {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+.metrics-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.met-item small {
+  display: block;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin-bottom: 4px;
+}
+.met-item b {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.code-jump {
+  align-self: flex-start;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-3);
+  border-bottom: 1px solid var(--line-hi);
+  padding-bottom: 2px;
+  transition: color 0.18s, border-color 0.18s;
+}
+.code-jump:hover { color: var(--c-i); border-color: var(--c-i); }
+
+/* ─── TAB 2: CODE TRACE ─── */
+.sec-lbl {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.code-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 0;
+  font-family: var(--mono);
+  font-size: 11.2px;
+  line-height: 1.78;
+  margin-bottom: 18px;
+}
+.c-line {
+  display: flex;
+  align-items: center;
+  padding: 1px 12px 1px 10px;
+  border-left: 2.5px solid transparent;
+  white-space: pre;
+  transition: background 0.16s, border-color 0.16s;
+}
+.c-line .ln { width: 22px; font-size: 10px; color: var(--ink-3); flex-shrink: 0; }
+.c-line .src { flex: 1; min-width: 0; overflow-x: auto; color: var(--ink-2); }
+.c-line .hit { font-size: 10px; color: var(--ink-3); margin-left: 8px; min-width: 26px; text-align: right; font-variant-numeric: tabular-nums; }
+.c-line.hot { background: var(--c-i-bg); border-left-color: var(--c-i); }
+.c-line.hot .src { color: var(--ink); }
+.c-line.hot .ln, .c-line.hot .hit { color: var(--c-i); font-weight: 600; }
+.kw { color: var(--c-mir); }
+.nu { color: var(--c-i); }
+.cm { color: var(--ink-3); font-style: italic; }
+
+/* ─── TAB 3: MEMORY, STRUCTURE & BENCHMARK ─── */
+.cx-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 13px;
+}
+.cx-card {
+  padding: 9px 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.cx-card small {
+  display: block;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin-bottom: 3px;
+}
+.cx-card strong { font-size: 16px; color: var(--ink); }
+
+.reg-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-bottom: 13px;
+}
+.reg-cell {
+  padding: 6px 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--mono);
+}
+.reg-cell span { font-size: 10.5px; color: var(--ink-3); }
+.reg-cell b { font-size: 13px; color: var(--ink); }
+.reg-cell.changed { border-color: var(--c-i); animation: rFlash 0.45s var(--ease); }
+@keyframes rFlash { from { background: var(--c-i-bg); } to { background: var(--bg); } }
+
+.heap-panel {
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-bottom: 13px;
+}
+.mini-dp { display: grid; gap: 2px; margin-top: 9px; }
+.mini-dp i { aspect-ratio: 1; border-radius: 2px; background: var(--elev); border: 1px solid var(--line); }
+.mini-dp i.x { background: transparent; border-color: rgba(94,102,120,0.2); }
+.mini-dp i.T { background: var(--c-ok); border-color: var(--c-ok); }
+.mini-dp i.F { background: var(--c-bad-bg); border-color: rgba(248,113,113,0.4); }
+.mini-dp i.cur { background: var(--c-i); border-color: var(--c-i); }
+
+.mini-lin { display: flex; gap: 2px; height: 18px; margin-top: 9px; }
+.mini-lin i { flex: 1; border-radius: 2px; background: var(--elev); border: 1px solid var(--line); }
+.mini-lin i.set { background: var(--c-fn-bg); border-color: var(--c-fn); }
+.mini-lin i.cur { background: var(--c-i); border-color: var(--c-i); }
+
+.zero-heap strong { font-family: var(--serif); font-style: italic; font-size: 24px; color: var(--c-ok); display: block; margin-bottom: 4px; }
+.zero-heap p { font-family: var(--serif); font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
+
+.bench-row {
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 10px;
+  margin-bottom: 5px;
+  transition: border-color 0.18s;
+}
+.bench-row:hover { border-color: var(--line-hi); }
+.bench-row.cur { border-color: var(--c-i); background: var(--elev); }
+.bench-row .bn { font-size: 12px; font-weight: 600; color: var(--ink); }
+.bench-row .bv { font-family: var(--mono); font-size: 10.5px; color: var(--ink-2); }
+.bench-row .btr { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--elev-2); overflow: hidden; }
+.bench-row .bfi { height: 100%; background: var(--ink-3); border-radius: 2px; transition: width 0.45s var(--ease); }
+.bench-row.cur .bfi { background: var(--c-i); }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   INPUT STUDIO MODAL (Custom Input + Specimen Buttons + Randomizer)
+   ═══════════════════════════════════════════════════════════════════════════ */
+.modal-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(8, 10, 14, 0.76);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.26s var(--ease);
+}
+.modal-veil.open { opacity: 1; pointer-events: auto; }
+.input-studio {
+  width: min(740px, calc(100vw - 32px));
+  background: var(--panel);
+  border: 1px solid var(--line-hi);
+  border-radius: 16px;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.7);
+  overflow: hidden;
+  transform: translateY(12px) scale(0.985);
+  transition: transform 0.32s var(--ease);
+}
+.modal-veil.open .input-studio { transform: none; }
+.studio-head {
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.studio-head h2 { font-size: 15px; font-weight: 600; }
+.studio-head span { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); }
+.studio-body { padding: 20px 22px 22px; display: grid; gap: 18px; }
+
+.custom-wrap {
+  background: var(--bg);
+  border: 1px solid var(--line-hi);
+  border-radius: 10px;
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.custom-wrap:focus-within { border-color: var(--c-i); }
+.typer-box { position: relative; flex: 1; min-width: 0; }
+#customIn {
+  width: 100%; background: transparent; border: 0; outline: 0;
+  font-family: var(--serif); font-size: 30px; letter-spacing: 0.06em;
+  color: transparent; caret-color: var(--c-i); position: relative; z-index: 2;
+}
+#customMirror {
+  position: absolute; left: 0; top: 0;
+  font-family: var(--serif); font-size: 30px; letter-spacing: 0.06em;
+  white-space: pre; pointer-events: none; color: var(--ink);
+}
+#customMirror .pal-ch { color: var(--c-best); text-decoration: underline; text-decoration-color: var(--c-best); text-underline-offset: 6px; }
+#customMirror .bad-ch { color: var(--c-bad); text-decoration: line-through; }
+#customMirror .ph { color: var(--ink-3); font-style: italic; }
+
+.apply-btn {
+  padding: 10px 18px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 12.5px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.apply-btn:hover { background: var(--c-i); }
+.apply-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.in-status {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-2);
+  padding: 0 3px;
+}
+.in-status .err { color: var(--c-bad); }
+.in-status .ans { color: var(--c-best); }
+
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.preset-btn {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: border-color 0.16s, background 0.16s;
+}
+.preset-btn:hover { border-color: var(--line-hi); background: var(--elev); }
+.preset-btn.active { border-color: var(--c-i); background: var(--c-i-bg); }
+.preset-btn .ps { font-family: var(--mono); font-size: 13px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+.preset-btn .ps u { text-decoration: none; color: var(--c-best); font-weight: 700; }
+.preset-btn .pn { font-size: 10.5px; color: var(--ink-3); }
+
+.rand-bar {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.rand-ctrl { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 11px; color: var(--ink-2); }
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--line-hi); border-radius: 7px; overflow: hidden; }
+.stepper button { width: 26px; height: 26px; display: grid; place-items: center; background: var(--elev); color: var(--ink); }
+.stepper button:hover { background: var(--elev-2); }
+.stepper span { min-width: 28px; text-align: center; font-weight: 600; color: var(--ink); }
+.alpha-pills { display: inline-flex; border: 1px solid var(--line-hi); border-radius: 7px; overflow: hidden; }
+.alpha-pills button { padding: 4px 8px; font-family: var(--mono); font-size: 11px; color: var(--ink-2); background: var(--panel); border-right: 1px solid var(--line); }
+.alpha-pills button:last-child { border-right: 0; }
+.alpha-pills button.on { background: var(--elev-2); color: var(--c-i); font-weight: 600; }
+
+.gen-btn {
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--c-i);
+  background: var(--c-i-bg);
+  color: var(--c-i);
+  font-size: 11.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.gen-btn:hover { background: var(--c-i); color: var(--bg); }
+
+/* Hover cell callout */
+#hoverTip {
+  position: fixed;
+  z-index: 70;
+  pointer-events: none;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--elev-2);
+  border: 1px solid var(--line-hi);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--ink);
+  transform: translate(-50%, calc(-100% - 12px));
+  opacity: 0;
+  transition: opacity 0.12s;
+  white-space: nowrap;
+}
+#hoverTip.on { opacity: 1; }
+#hoverTip em { font-style: normal; color: var(--c-best); }
+#hoverTip span { color: var(--ink-2); font-size: 10px; }
+
+@media (max-width: 1120px) {
+  .studio:not(.study-closed) .study-pane {
+    position: fixed;
+    right: 0; top: 0; bottom: 0;
+    z-index: 60;
+    box-shadow: -20px 0 56px rgba(0, 0, 0, 0.72);
+  }
+  .mode-btn .cx { display: none; }
+  .fab .flbl { display: none; }
+  .fab { width: 30px; padding: 0; }
+}
+@media (max-width: 780px) {
+  .canvas-pane { padding: 62px 12px 72px; }
+  .preset-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="vfxCanvas"></canvas>
+
+<div class="studio" id="studio">
+
+  <!-- ═══ LEFT WING: ONE SEAMLESS OPEN VISUALIZATION CANVAS ═══ -->
+  <main class="canvas-pane" id="canvasPane">
+
+    <!-- Top-left floating approach dock (No full top bar!) -->
+    <div class="float-tl">
+      <div class="emblem" title="Longest Palindromic Substring">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+          <line x1="8" y1="1.5" x2="8" y2="14.5" stroke-dasharray="2 2"/>
+          <path d="M5 4.5L2 8l3 3.5M11 4.5L14 8l-3 3.5"/>
+        </svg>
+      </div>
+      <nav class="mode-dock" aria-label="Algorithm approach">
+        <div class="mode-slider" id="modeSlider"></div>
+        <button class="mode-btn" data-mode="brute">Brute Force <span class="cx">O(n³)</span></button>
+        <button class="mode-btn" data-mode="dp">DP Table <span class="cx">O(n²)</span></button>
+        <button class="mode-btn" data-mode="expand">Expand Center <span class="cx">O(1) sp</span></button>
+        <button class="mode-btn" data-mode="manacher">Manacher <span class="cx">O(n)</span></button>
+      </nav>
+    </div>
+
+    <!-- Top-right Floating Action Buttons (FABs) -->
+    <div class="float-tr">
+      <div class="fab-pill">
+        <button class="fab icon" id="fabRand" data-tip="Randomize string (D)" aria-label="Randomize">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"/>
+            <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/>
+            <circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/>
+            <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+            <circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/>
+            <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/>
+          </svg>
+        </button>
+        <button class="fab" id="fabInput" data-tip="Custom input & presets (I)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/>
+            <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
+          </svg>
+          <span class="flbl">Input</span>
+        </button>
+        <button class="fab accent" id="fabOpenStudy" data-tip="Expand study panel (E)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <line x1="15" y1="3" x2="15" y2="21"/>
+          </svg>
+          <span class="flbl">Explain</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ─── STAGE 1 & 2: SEAMLESS STRING RIBBON + MATRIX (Brute Force & DP Table) ─── -->
+    <section class="stage-view" id="stageMatrix">
+      <div class="ribbon-band" id="ribbonBand" title="Click to customize string">
+        <svg id="ribbonSvg"></svg>
+      </div>
+      <div class="stage-hairline"></div>
+      <div class="matrix-arena" id="matrixArena">
+        <div class="stage-tag" id="matrixTag">2D BOOLEAN TABLE dp[i][j]</div>
+        <div class="matrix-tools" id="matrixTools"></div>
+        <div id="matrixBoard">
+          <svg id="matrixSvg">
+            <defs>
+              <marker id="depArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                <path d="M0 1L9 5L0 9z" fill="#60a5fa"/>
+              </marker>
+              <marker id="echoArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0 1L9 5L0 9z" fill="#f0a83a"/>
+              </marker>
+            </defs>
+            <g id="matrixSvgG"></g>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── STAGE 3: UNIFIED EXPAND AROUND CENTER (String + Mirror Laser + 2n-1 Radar) ─── -->
+    <section class="stage-view" id="stageExpand">
+      <div class="expand-unified" id="expandUnified">
+        <svg id="expandSvg"></svg>
+        <div class="ex-foot">
+          <span><i class="dot-ico"></i> Character center (odd)</span>
+          <span><i class="dia-ico"></i> Gap center (even)</span>
+          <span style="color:var(--c-ok)">● O(1) space — 4 registers, zero heap</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── STAGE 4: UNIFIED MANACHER STACK (HUD + s -> T[] -> Spans -> P[] -> Callout -> R) ─── -->
+    <section class="stage-view" id="stageManacher">
+      <div class="man-unified">
+        <div class="man-hud">
+          <div class="mir-status fn" id="manMirStatus"><i></i><span id="manMirStatusTxt">SENTINEL TRANSFORM</span></div>
+          <div class="man-vs">
+            <span>Manacher <b id="manVsM">0</b> cmp</span>
+            <span>Expand Center equiv <b id="manVsE">0</b> cmp</span>
+            <span class="saved">Saved via mirror <b id="manVsSaved">+0</b></span>
+          </div>
+        </div>
+
+        <div class="man-grid-box" id="manGridBox">
+          <svg id="manSvg">
+            <defs>
+              <marker id="mirArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                <path d="M0 1L9 5L0 9z" fill="#60a5fa"/>
+              </marker>
+            </defs>
+            <g id="manSvgG"></g>
+          </svg>
+
+          <div class="man-row-cap">
+            <span>Original String s (odd slots of T unify odd &amp; even centers)</span>
+            <span id="manBestCap" style="color:var(--c-best)"></span>
+          </div>
+          <div class="man-track" id="manSTrack"></div>
+
+          <div class="man-row-cap" style="margin-top:10px;margin-bottom:0">
+            <span>Sentinel Array T[0..2n]</span>
+            <b id="manEnvCap">Envelope [L..R] = [0..0] · C = 0</b>
+          </div>
+          <div class="man-canopy"></div>
+
+          <div class="man-track" id="manTTrack"></div>
+          <div class="man-track" id="manIdxTrack"></div>
+          <div class="man-span-lane"></div>
+
+          <div class="man-row-cap">
+            <span>Radius Array P[0..2n] (exact palindrome length in s)</span>
+            <span id="manMirCap" style="color:var(--c-mir)"></span>
+          </div>
+          <div class="man-track" id="manPTrack"></div>
+          <div class="man-pillars" id="manPillars"></div>
+
+          <div class="man-callout" id="manCallout"></div>
+
+          <div class="r-meter">
+            <span class="r-tag">Right Wall R (monotonic →)</span>
+            <div class="r-track"><div class="r-fill" id="manRFill"></div></div>
+            <span id="manRVal">0 / 10</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Floating Transport Capsule -->
+    <div class="transport-float">
+      <button class="t-btn" id="btnReset" title="Restart (R)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+      <button class="t-btn" id="btnPrev" title="Previous step (←)">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 5l-7 7 7 7V5z"/></svg>
+      </button>
+      <button class="t-btn play-main" id="btnPlay" title="Play / Pause (Space)">
+        <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5l12 7.5-12 7.5V4.5z"/></svg>
+      </button>
+      <button class="t-btn" id="btnNext" title="Next step (→)">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 5l7 7-7 7V5z"/></svg>
+      </button>
+      <button class="t-btn" id="btnEnd" title="Jump to answer (End)">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5l8 7-8 7V5zm10 0h3v14h-3V5z"/></svg>
+      </button>
+
+      <div class="scrub-wrap" id="scrubWrap">
+        <canvas id="scrubCv"></canvas>
+        <div class="scrub-head" id="scrubHead"></div>
+        <div class="scrub-tip" id="scrubTip"></div>
+      </div>
+
+      <button class="spd-btn" id="btnSpd" title="Speed (+ / -)">1×</button>
+      <div class="t-count"><b id="cntCur">01</b>/<span id="cntTot">20</span></div>
+    </div>
+
+  </main>
+
+  <!-- ═══ RIGHT WING: COLLAPSIBLE EDITORIAL STUDY COLUMN ═══ -->
+  <aside class="study-pane" id="studyPane" aria-label="Explanation and analysis">
+    <div class="study-inner">
+      <div class="study-head">
+        <div class="study-tabs">
+          <button class="s-tab" data-tab="explain">Explain</button>
+          <button class="s-tab" data-tab="code">Code</button>
+          <button class="s-tab" data-tab="mem">Structure &amp; Space</button>
+        </div>
+        <button class="collapse-btn" id="btnCollapse" title="Collapse panel (Esc)" aria-label="Collapse study panel">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 17l5-5-5-5M6 17l5-5-5-5"/></svg>
+        </button>
+      </div>
+
+      <div class="study-body">
+
+        <!-- TAB 1: MULTI-LINE COLOR-CODED LATEX EXPLANATION -->
+        <div class="spane" data-sp="explain">
+          <div class="step-kicker">
+            <span class="step-num">STEP <b id="stNo">001</b> <span id="stOf">/ 020</span></span>
+            <span class="step-pill" id="stPill">INIT</span>
+          </div>
+          <h2 class="step-heading" id="stTitle"></h2>
+          <div class="formula-plate" id="formulaPlate"></div>
+          <div class="sym-legend" id="symLegend"></div>
+          <div class="prose" id="stProse"></div>
+
+          <div class="study-foot">
+            <div class="best-banner">
+              <div>
+                <span class="lbl">Longest Palindrome</span>
+                <div class="val" id="bestVal">“b”</div>
+              </div>
+              <div class="meta" id="bestMeta">len 1 · [0..0]</div>
+            </div>
+            <div class="metrics-row">
+              <div class="met-item"><small>Compares</small><b id="mCmp">0</b></div>
+              <div class="met-item"><small id="mExLbl">Reads</small><b id="mEx">0</b></div>
+              <div class="met-item"><small>Aux Space</small><b id="mSp">Θ(n²)</b></div>
+            </div>
+            <button class="code-jump" id="btnCodeJump">Inspect executing line 1 →</button>
+          </div>
+        </div>
+
+        <!-- TAB 2: SYNCHRONIZED CODE TRACE (Collapsible / Optional!) -->
+        <div class="spane" data-sp="code">
+          <div class="sec-lbl"><span>Synchronized Pseudocode</span><span id="codeLineLbl">line 1</span></div>
+          <div class="code-box" id="codeBox"></div>
+          <div class="sec-lbl"><span>Active Step Equation</span></div>
+          <div class="formula-plate" id="codeFormulaMirror"></div>
+        </div>
+
+        <!-- TAB 3: DATA STRUCTURE, MEMORY & 4-WAY BENCHMARK -->
+        <div class="spane" data-sp="mem">
+          <div class="cx-row">
+            <div class="cx-card"><small>Time Complexity</small><strong id="cxTime"></strong></div>
+            <div class="cx-card"><small>Auxiliary Space</small><strong id="cxSpace"></strong></div>
+          </div>
+          <div class="sec-lbl"><span>Core Recurrence &amp; Idea</span></div>
+          <div class="prose" id="ideaProse" style="font-size:14.2px;line-height:1.54;margin-bottom:13px"></div>
+          <div class="sec-lbl"><span>Live Registers</span><span id="regTag"></span></div>
+          <div class="reg-grid" id="regGrid"></div>
+          <div class="sec-lbl"><span>Data Structure Footprint</span><span id="heapTag"></span></div>
+          <div class="heap-panel" id="heapPanel"></div>
+          <div class="sec-lbl"><span>Live Benchmark on Current String</span><span id="benchN"></span></div>
+          <div id="benchList"></div>
+        </div>
+
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<!-- ═══ INPUT STUDIO MODAL ═══ -->
+<div class="modal-veil" id="inputModal">
+  <div class="input-studio" role="dialog" aria-modal="true" aria-label="Custom string input">
+    <div class="studio-head">
+      <h2>Choose or Compose Input</h2>
+      <span>ESC to close · Enter to apply</span>
+    </div>
+    <div class="studio-body">
+      <div class="custom-wrap">
+        <div class="typer-box">
+          <div id="customMirror"></div>
+          <input id="customIn" maxlength="16" spellcheck="false" autocomplete="off" aria-label="Custom string">
+        </div>
+        <button class="apply-btn" id="btnApply">Apply</button>
+      </div>
+      <div class="in-status"><span id="inMeta"></span><span id="inAns"></span></div>
+      <div>
+        <div class="sec-lbl"><span>Curated Specimens</span><span>Click any button to load</span></div>
+        <div class="preset-grid" id="presetGrid"></div>
+      </div>
+      <div class="rand-bar">
+        <div class="rand-ctrl">
+          <span>Length</span>
+          <div class="stepper"><button id="lenDec">−</button><span id="lenVal">9</span><button id="lenInc">+</button></div>
+          <span>Alphabet</span>
+          <div class="alpha-pills" id="alphaPills"></div>
+        </div>
+        <button class="gen-btn" id="btnGenApply">Generate Random</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="hoverTip"></div>
+
+<script>
+(() => {
+'use strict';
+
+const R = String.raw;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   UNIFIED SEMANTIC SYMBOL COLOR SYSTEM (Stage <-> KaTeX \textcolor Binding)
+   ═══════════════════════════════════════════════════════════════════════════ */
+const COL = {
+  fn:   '#2dd4bf',
+  i:    '#f0a83a',
+  j:    '#f06a61',
+  c:    '#a78bfa',
+  mir:  '#60a5fa',
+  ok:   '#4ade80',
+  bad:  '#f87171',
+  best: '#f5cb5c',
+  ink:  '#efede7',
+  dim:  '#a4acb9',
+  faint:'#5e6678',
+  line: '#222835'
+};
+
+// Color-coded KaTeX helpers + TeX literal escaper (escapes sentinel '#' -> '\#' so KaTeX NEVER breaks!)
+const tc = (key, expr) => `\\textcolor{${COL[key]}}{${expr}}`;
+const tok = (key, txt) => `<span class="tok ${key}">${esc(txt)}</span>`;
+const texLit = s => String(s).replace(/([#%&_{}$])/g, '\\$1');
+
+const MAX_LEN = 16;
+const PRESETS = [
+  { s: 'babad',            note: 'all 4 mirror states' },
+  { s: 'cbbd',             note: 'even-length gap center' },
+  { s: 'racecar',          note: 'full odd symmetry' },
+  { s: 'abacdfgdcaba',     note: 'reverse-substring trap' },
+  { s: 'bananas',          note: 'nested inner mirrors' },
+  { s: 'babcbabcbaccba',   note: 'classic Manacher clamp' },
+  { s: 'aaaaaa',           note: 'worst-case cubic overlap' },
+  { s: 'forgeeksskeegfor', note: 'deep hidden even mirror' },
+  { s: 'abcdefg',          note: 'no multi-char mirror' }
+];
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   APPROACH METADATA, PSEUDOCODE, SYMBOL LEGENDS & COLOR-CODED CONCEPTS
+   ═══════════════════════════════════════════════════════════════════════════ */
+const MODES = {
+  brute: {
+    name: 'Brute Force',
+    time: `$O(n^3)$`,
+    space: `$O(1)$`,
+    spacePlain: 'O(1)',
+    extraLabel: 'Redundant',
+    legend: [
+      ['fn', 's string'], ['i', 'i, l left'], ['j', 'j, r right'], ['ok', 'match'], ['best', 'best']
+    ],
+    code: [
+      'def longest_palindrome(s):',
+      '  best = (0, 0)',
+      '  for i in range(n):',
+      '    for j in range(i, n):',
+      '      l, r = i, j',
+      '      while l < r and s[l] == s[r]:',
+      '        l, r = l + 1, r - 1',
+      '      if l >= r and j - i > best[1] - best[0]:',
+      '        best = (i, j)',
+      '  return s[best[0] : best[1] + 1]'
+    ],
+    idea: `<p>Every substring is a pair $(${tc('i','i')}, ${tc('j','j')})$ with $0 \\le ${tc('i','i')} \\le ${tc('j','j')} < n$. Two inward pointers $(${tc('i','l')}, ${tc('j','r')})$ scan each candidate independently, keeping auxiliary memory at $O(1)$.</p>
+      <p>Because nothing is cached, inner pairs get re-checked repeatedly — yielding $\\approx n^3 / 12$ comparisons in the worst case.</p>`
+  },
+  dp: {
+    name: 'DP Table',
+    time: `$\\Theta(n^2)$`,
+    space: `$\\Theta(n^2)$`,
+    spacePlain: 'Θ(n²)',
+    extraLabel: 'Table Reads',
+    legend: [
+      ['fn', 'dp, s function'], ['i', 'i row / start'], ['j', 'j col / end'], ['mir', 'dp[i+1][j-1] inner'], ['ok', 'True']
+    ],
+    code: [
+      'def longest_palindrome(s):',
+      '  dp = [[False] * n for _ in range(n)]',
+      '  best = (0, 0)',
+      '  for i in range(n): dp[i][i] = True',
+      '  for L in range(2, n + 1):',
+      '    for i in range(n - L + 1):',
+      '      j = i + L - 1',
+      '      if s[i] == s[j] and (L < 3 or dp[i+1][j-1]):',
+      '        dp[i][j] = True',
+      '        if L > best[1] - best[0] + 1:',
+      '          best = (i, j)',
+      '  return s[best[0] : best[1] + 1]'
+    ],
+    idea: `<p>Store every subproblem in an $n \\times n$ table $${tc('fn','\\text{dp}')}[${tc('i','i')}][${tc('j','j')}]$ filled diagonally by length $L$. Each cell needs one comparison plus one $O(1)$ read of $${tc('mir','\\text{dp}[i+1][j-1]')}$.</p>
+      <p>The trade-off is $\\Theta(n^2)$ space — and the hatched lower triangle ($${tc('i','i')} > ${tc('j','j')}$) is never touched.</p>`
+  },
+  expand: {
+    name: 'Expand Center',
+    time: `$O(n^2)$`,
+    space: `$O(1)$`,
+    spacePlain: 'O(1)',
+    extraLabel: 'Centers',
+    legend: [
+      ['c', 'c mirror center'], ['i', 'l left expand'], ['j', 'r right expand'], ['fn', 's string'], ['best', 'best']
+    ],
+    code: [
+      'def longest_palindrome(s):',
+      '  best = (0, 0)',
+      '  for c in range(2 * n - 1):',
+      '    l = c // 2;  r = l + (c % 2)',
+      '    while l >= 0 and r < n and s[l] == s[r]:',
+      '      l, r = l - 1, r + 1',
+      '    lo, hi = l + 1, r - 1',
+      '    if hi - lo > best[1] - best[0]:',
+      '      best = (lo, hi)',
+      '  return s[best[0] : best[1] + 1]'
+    ],
+    idea: `<p><b>Optimal Auxiliary Space: $O(1)$.</b> Since $${tc('fn','\\text{dp}')}[${tc('i','i')}][${tc('j','j')}]$ depends only on cells sharing the same center $${tc('c','c')} = ${tc('i','i')} + ${tc('j','j')}$, the 2D table splits into $2n - 1$ independent chains.</p>
+      <p>Walk each center outward with $(${tc('i','l')}, ${tc('j','r')})$ and stop at the first mismatch — eliminating the entire table.</p>`
+  },
+  manacher: {
+    name: 'Manacher',
+    time: `$\\Theta(n)$`,
+    space: `$\\Theta(n)$`,
+    spacePlain: 'Θ(n)',
+    extraLabel: 'Mirror Skips',
+    legend: [
+      ['fn', 'P, T arrays'], ['i', 'i current'], ['c', 'C center'], ['j', 'R right edge'], ['mir', 'mir = 2C − i']
+    ],
+    code: [
+      'def manacher(s):',
+      '  T = "#" + "#".join(s) + "#"; m = len(T)',
+      '  P = [0] * m;  C = R = 0',
+      '  for i in range(m):',
+      '    if i < R:',
+      '      P[i] = min(R - i, P[2*C - i])',
+      '    while i-P[i]-1 >= 0 and i+P[i]+1 < m',
+      '      and T[i-P[i]-1] == T[i+P[i]+1]:',
+      '      P[i] += 1',
+      '    if i + P[i] > R: C, R = i, i + P[i]',
+      '  c = argmax(P)',
+      '  return s[(c-P[c])//2 : (c+P[c])//2]'
+    ],
+    idea: `<p><b>Optimal Time: $\\Theta(n)$.</b> Pad $s$ with <code>#</code> into $${tc('fn','T')}$ (length $2n+1$) so odd and even mirrors behave identically.</p>
+      <p>Inside the rightmost palindrome $[L, ${tc('j','R')}]$ centered at $${tc('c','C')}$, any $${tc('i','i')} < ${tc('j','R')}$ copies its mirror $${tc('mir','2C - i')}$ in $O(1)$ without comparing characters. Since $${tc('j','R')}$ only advances forward, total expansions are $\\le 2n$.</p>`
+  }
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PURE STEP GENERATORS WITH MULTI-LINE COLOR-CODED LATEX FORMULAS & PROSE
+   ═══════════════════════════════════════════════════════════════════════════ */
+const spanLen = b => b[1] - b[0] + 1;
+
+function makeRec(n, lines) {
+  const rec = {
+    steps: [], cells: new Array(n * n).fill(''), hits: new Array(lines + 1).fill(0),
+    best: [0, 0], cmp: 0, extra: 0, vars: {}
+  };
+  rec.hit = l => { if (l) rec.hits[l]++; };
+  rec.snap = o => {
+    if (o.line) rec.hits[o.line]++;
+    rec.steps.push(Object.assign({
+      type: 'info', pill: 'STEP', pillCls: '', line: 0, title: '', formula: '', prose: '',
+      cur: null, dep: null, echo: null, span: null, lp: null, rp: null,
+      arcs: [], inner: null, lane: null, center: null, fx: []
+    }, o, {
+      cells: rec.cells.slice(), hits: rec.hits.slice(), best: rec.best.slice(),
+      cmp: rec.cmp, extra: rec.extra, vars: Object.assign({}, rec.vars)
+    }));
+  };
+  return rec;
+}
+
+/* 1. BRUTE FORCE */
+function genBrute(s) {
+  const n = s.length, K = (i, j) => i * n + j;
+  const rec = makeRec(n, 10);
+  const seen = new Map();
+  rec.vars = { i: '–', j: '–', l: '–', r: '–', best: '[0..0]' };
+
+  rec.snap({
+    type: 'init', pill: 'INIT', pillCls: 'i', line: 2,
+    title: 'Scan every substring independently',
+    formula: `$$\\begin{aligned}\\text{Candidates} &= \\frac{n(n+1)}{2} = \\mathbf{${n * (n + 1) / 2}} \\\\[4pt] \\text{Check } &${tc('fn','s')}[${tc('i','i')}..${tc('j','j')}] \\text{ via } ${tc('i','l')} \\to\\!\\leftarrow ${tc('j','r')}\\end{aligned}$$`,
+    prose: `<p>Brute force visits every start–end pair $(${tc('i','i')}, ${tc('j','j')})$ with $0 \\le ${tc('i','i')} \\le ${tc('j','j')} < ${n}$ and tests symmetry from scratch using two inward pointers.</p>
+      <p>Nothing is saved between candidates, keeping auxiliary space at $O(1)$ while exposing why repeated inner comparisons make the worst case cubic.</p>`
+  });
+
+  for (let i = 0; i < n; i++) {
+    rec.hit(3);
+    for (let j = i; j < n; j++) {
+      rec.hit(4);
+      let l = i, r = j;
+      const sub = s.slice(i, j + 1), L = j - i + 1;
+      const arcs = [];
+      Object.assign(rec.vars, { i, j, l, r });
+
+      rec.snap({
+        type: 'pick', pill: 'WINDOW', pillCls: 'i', line: 5,
+        title: `Inspect candidate s[${i}..${j}]`,
+        formula: `$$\\begin{aligned}${tc('fn','s')}[${tc('i', i)}..${tc('j', j)}] &= \\texttt{"${esc(sub)}"} \\quad (L = ${L}) \\\\[4pt] ${tc('i','l')} &= ${tc('i', l)}, \\quad ${tc('j','r')} = ${tc('j', r)}\\end{aligned}$$`,
+        prose: L === 1
+          ? `<p>The window ${tok('fn', `s[${i}..${j}]`)} contains a single character ${tok('i', sub)}. Because $${tc('i','l')} = ${tc('j','r')} = ${i}$, the loop terminates immediately.</p>`
+          : `<p>Lock the outer bounds at $${tc('i','i')} = ${tc('i',i)}$ and $${tc('j','j')} = ${tc('j',j)}$ covering ${tok('fn', sub)}.</p><p>Place pointers $${tc('i','l')} = ${tc('i',l)}$ and $${tc('j','r')} = ${tc('j',r)}$ at opposite ends to compare inward.</p>`,
+        cur: [i, j], span: [i, j], lp: l, rp: r, lane: ['row', i]
+      });
+
+      let ok = true;
+      while (l < r) {
+        rec.cmp++;
+        const pk = `${l},${r}`;
+        const prev = seen.get(pk) || 0;
+        seen.set(pk, prev + 1);
+        const red = prev > 0;
+        if (red) rec.extra++;
+        Object.assign(rec.vars, { l, r });
+
+        if (s[l] === s[r]) {
+          arcs.push([l, r, 'ok']);
+          rec.snap({
+            type: 'match', pill: red ? `RE-CHECK ×${prev + 1}` : 'MATCH', pillCls: red ? 'i' : 'ok', line: 6,
+            title: red ? `Redundant match at (${l}, ${r})` : `Ends match — step inward`,
+            formula: `$$\\begin{aligned}${tc('fn','s')}[${tc('i', l)}] &= ${tc('ok', `\\texttt{${s[l]}}`)} \\;=\\; ${tc('ok', `\\texttt{${s[r]}}`)} = ${tc('fn','s')}[${tc('j', r)}] \\\\[4pt] (${tc('i','l')}, ${tc('j','r')}) &\\longrightarrow (${tc('i', l + 1)}, ${tc('j', r - 1)})\\end{aligned}$$`,
+            prose: `<p>Both boundary characters equal ${tok('ok', s[l])}, so the palindrome check survives and both pointers step inward to $(${tc('i', l + 1)}, ${tc('j', r - 1)})$.</p>`
+              + (red ? `<p><b>Wasted work:</b> pair $(${tc('i', l)}, ${tc('j', r)})$ has now been compared ${tok('i', `×${prev + 1}`)} times because brute force discards every earlier result.</p>` : ''),
+            cur: [i, j], echo: red ? [l, r] : null, span: [i, j],
+            lp: l, rp: r, arcs: arcs.slice(), lane: ['row', i],
+            fx: red ? ['match', 'echo'] : ['match']
+          });
+          l++; r--; rec.hit(7);
+        } else {
+          arcs.push([l, r, 'bad']);
+          rec.cells[K(i, j)] = 'np';
+          rec.snap({
+            type: 'mismatch', pill: 'MISMATCH', pillCls: 'bad', line: 6,
+            title: `Symmetry breaks at (${l}, ${r})`,
+            formula: `$$${tc('fn','s')}[${tc('i', l)}] = ${tc('bad', `\\texttt{${s[l]}}`)} \\;\\neq\\; ${tc('bad', `\\texttt{${s[r]}}`)} = ${tc('fn','s')}[${tc('j', r)}]$$`,
+            prose: `<p>Character ${tok('bad', s[l])} at $${tc('i','l')} = ${tc('i', l)}$ differs from ${tok('bad', s[r])} at $${tc('j','r')} = ${tc('j', r)}$.</p>
+              <p>Reject ${tok('bad', sub)} immediately and move to the next candidate; none of the comparisons made during this scan are stored.</p>`,
+            cur: [i, j], echo: red ? [l, r] : null, span: [i, j],
+            lp: l, rp: r, arcs: arcs.slice(), lane: ['row', i], fx: ['mismatch']
+          });
+          ok = false; break;
+        }
+      }
+
+      if (ok) {
+        rec.cells[K(i, j)] = 'pal';
+        const prevB = spanLen(rec.best), better = L > prevB;
+        if (better) { rec.best = [i, j]; rec.vars.best = `[${i}..${j}]`; }
+        Object.assign(rec.vars, { l, r });
+        rec.snap({
+          type: better ? 'best' : 'pal',
+          pill: better ? 'NEW BEST' : 'PALINDROME',
+          pillCls: better ? 'best' : 'ok',
+          line: better ? 9 : 8,
+          title: better ? `New longest palindrome: “${sub}”` : `Verified palindrome “${sub}”`,
+          formula: `$$\\begin{aligned}${tc('fn','s')}[${tc('i', i)}..${tc('j', j)}] &= ${tc(better ? 'best' : 'ok', `\\texttt{"${esc(sub)}"}`)} \\quad (${tc('i','l')} \\ge ${tc('j','r')}) \\\\[4pt] \\text{len} = ${L} &${better ? `> ${prevB} \\implies ${tc('best','\\text{best}')} = [${i}..${j}]` : `\\le ${prevB} \\implies ${tc('best','\\text{best}')} \\text{ stays}`}\\end{aligned}$$`,
+          prose: (L === 1
+            ? `<p>A single letter always mirrors itself with length $1$.</p>`
+            : `<p>The pointers ${l === r ? 'met at the center' : 'crossed cleanly'} with every symmetric pair matching, confirming ${tok(better ? 'best' : 'ok', sub)} as a palindrome.</p>`)
+            + (better ? `<p>Its length <b>${L}</b> beats the previous record of ${prevB}, crowning ${tok('best', `[${i}..${j}]`)} as the new best.</p>` : `<p>Since length ${L} does not exceed the current record (${prevB}), $${tc('best','\\text{best}')}$ remains unchanged.</p>`),
+          cur: [i, j], span: [i, j], lp: L > 1 ? l : null, rp: L > 1 ? r : null,
+          arcs: arcs.slice(), lane: ['row', i], fx: [better ? 'best' : 'pal']
+        });
+      }
+    }
+  }
+
+  Object.assign(rec.vars, { i: '–', j: '–', l: '–', r: '–' });
+  const ans = s.slice(rec.best[0], rec.best[1] + 1);
+  rec.snap({
+    type: 'done', pill: 'COMPLETE', pillCls: 'best', line: 10,
+    title: `Longest palindrome found: “${ans}”`,
+    formula: `$$${tc('best','\\text{answer}')} = ${tc('fn','s')}[${tc('i', rec.best[0])}..${tc('j', rec.best[1])}] = ${tc('best', `\\texttt{"${esc(ans)}"}`)}$$`,
+    prose: `<p>All $${n * (n + 1) / 2}$ candidate windows finished in <b>${rec.cmp}</b> character comparisons — of which ${tok('i', `${rec.extra} were redundant`)} re-checks of inner pairs.</p>
+      <p>Switch to <b>DP Table</b> to cache those inner answers, or <b>Expand Center</b> to achieve $O(1)$ space without cubic repetition.</p>`,
+    cur: rec.best.slice(), span: rec.best.slice(), fx: ['done']
+  });
+  return rec.steps;
+}
+
+/* 2. DYNAMIC PROGRAMMING TABLE */
+function genDP(s) {
+  const n = s.length, K = (i, j) => i * n + j;
+  const rec = makeRec(n, 12);
+  rec.vars = { L: '–', i: '–', j: '–', best: '[0..0]' };
+
+  rec.snap({
+    type: 'init', pill: 'INIT', pillCls: 'i', line: 1,
+    title: 'Memoize every subproblem in a 2D table',
+    formula: `$$${tc('fn','\\text{dp}')}[${tc('i','i')}][${tc('j','j')}] = \\big(${tc('fn','s')}[${tc('i','i')}] = ${tc('fn','s')}[${tc('j','j')}]\\big) \\land ${tc('mir','\\text{dp}')}[${tc('i','i+1')}][${tc('j','j-1')}]$$`,
+    prose: `<p>A substring $${tc('fn','s')}[${tc('i','i')}..${tc('j','j')}]$ is a palindrome if and only if its outer characters agree <b>and</b> the interior substring $${tc('mir','s[i+1..j-1]')}$ is already a palindrome.</p>
+      <p>By filling the table diagonally in order of increasing length $L = 1 \\to ${n}$, every inner lookup $${tc('mir','\\text{dp}[i+1][j-1]')}$ is already resolved in $O(1)$ time.</p>`
+  });
+
+  for (let i = 0; i < n; i++) for (let j = i; j < n; j++) rec.cells[K(i, j)] = 'void';
+  rec.snap({
+    type: 'alloc', pill: 'ALLOCATE', pillCls: 'mir', line: 2,
+    title: `Allocate an ${n} × ${n} boolean table`,
+    formula: `$$\\text{Space} = n^2 = ${n}^2 = \\mathbf{${n * n}} \\text{ cells} \\quad\\big(${n * (n - 1) / 2} \\text{ unused}\\big)$$`,
+    prose: `<p>Memory reserves an entire $${n} \\times ${n}$ grid of booleans. Row index $${tc('i','i')}$ marks the start of a substring; column index $${tc('j','j')}$ marks its end.</p>
+      <p>Only the upper triangle ($${tc('i','i')} \\le ${tc('j','j')}$) corresponds to valid substrings — the hatched lower half is allocated but never read.</p>`,
+    dpAlloc: n * n, fx: ['alloc']
+  });
+
+  for (let i = 0; i < n; i++) rec.cells[K(i, i)] = 'T';
+  rec.hit(3);
+  rec.snap({
+    type: 'base', pill: 'BASE L=1', pillCls: 'ok', line: 4,
+    title: 'Seed the main diagonal (length 1)',
+    formula: `$$${tc('fn','\\text{dp}')}[${tc('i','i')}][${tc('j','i')}] = ${tc('ok','\\top')} \\quad \\forall\\, 0 \\le i < ${n}$$`,
+    prose: `<p>Every single-character substring trivially mirrors itself. Filling the entire main diagonal in one sweep gives us the base layer for all odd-length palindromes.</p>`,
+    arcs: Array.from({ length: n }, (_, i) => [i, i, 'base']),
+    lane: ['len', 1], dpAlloc: n * n, fx: ['sweep']
+  });
+
+  for (let L = 2; L <= n; L++) {
+    rec.vars.L = L; rec.vars.i = '–'; rec.vars.j = '–';
+    rec.snap({
+      type: 'len', pill: `DIAGONAL L=${L}`, pillCls: 'mir', line: 5,
+      title: `Sweep diagonal of length L = ${L}`,
+      formula: `$$L = \\mathbf{${L}}, \\qquad ${tc('j','j')} = ${tc('i','i')} + ${L - 1} \\quad (${n - L + 1} \\text{ cells})$$`,
+      prose: L === 2
+        ? `<p>Length $L = 2$ has no inner characters between $${tc('i','i')}$ and $${tc('j','j')}$. Each cell simply checks whether adjacent letters match: $${tc('fn','s')}[${tc('i','i')}] = ${tc('fn','s')}[${tc('j','j')}]$.</p>`
+        : `<p>Now evaluate every substring of length <b>${L}</b>. Whenever the endpoints match, the interior has length <b>${L - 2}</b> — already computed two diagonals earlier at $${tc('mir','\\text{dp}[i+1][j-1]')}$.</p>`,
+      lane: ['len', L], dpAlloc: n * n, fx: ['sweep']
+    });
+
+    for (let i = 0; i + L - 1 < n; i++) {
+      const j = i + L - 1, a = s[i], b = s[j], sub = s.slice(i, j + 1);
+      rec.cmp++; rec.hit(6); rec.hit(7);
+      Object.assign(rec.vars, { i, j });
+      const base = { cur: [i, j], span: [i, j], lp: i, rp: j, lane: ['len', L], dpAlloc: n * n };
+
+      if (a !== b) {
+        rec.cells[K(i, j)] = 'F';
+        rec.snap(Object.assign({}, base, {
+          type: 'false', pill: 'FALSE', pillCls: 'bad', line: 8,
+          title: `Outer characters differ — short-circuit`,
+          formula: `$$\\begin{aligned}${tc('fn','s')}[${tc('i', i)}] &= ${tc('bad', `\\texttt{${a}}`)} \\;\\neq\\; ${tc('bad', `\\texttt{${b}}`)} = ${tc('fn','s')}[${tc('j', j)}] \\\\[4pt] ${tc('fn','\\text{dp}')}[${tc('i', i)}][${tc('j', j)}] &= ${tc('bad','\\bot')}\\end{aligned}$$`,
+          prose: `<p>Because the outer ends ${tok('bad', a)} and ${tok('bad', b)} disagree, ${tok('bad', sub)} cannot be a palindrome regardless of what sits inside.</p>
+            <p>We immediately write $${tc('bad','\\bot')}$ into $${tc('fn','\\text{dp}')}[${tc('i', i)}][${tc('j', j)}]$ without even reading the interior cell.</p>`,
+          arcs: [[i, j, 'bad']], fx: ['mismatch']
+        }));
+        continue;
+      }
+
+      if (L === 2) {
+        rec.cells[K(i, j)] = 'T';
+        const prev = spanLen(rec.best), better = L > prev;
+        if (better) { rec.best = [i, j]; rec.vars.best = `[${i}..${j}]`; }
+        rec.snap(Object.assign({}, base, {
+          type: better ? 'best' : 'true', pill: better ? 'NEW BEST' : 'TRUE',
+          pillCls: better ? 'best' : 'ok', line: better ? 11 : 9,
+          title: better ? `Adjacent match sets new best “${sub}”` : `Adjacent match: dp[${i}][${j}] = True`,
+          formula: `$$\\begin{aligned}${tc('fn','s')}[${tc('i', i)}] &= ${tc('ok', `\\texttt{${a}}`)} = ${tc('fn','s')}[${tc('j', j)}] \\quad (L = 2) \\\\[4pt] ${tc('fn','\\text{dp}')}[${tc('i', i)}][${tc('j', j)}] &= ${tc(better ? 'best' : 'ok','\\top')}\\end{aligned}$$`,
+          prose: `<p>Adjacent letters at $${tc('i','i')} = ${tc('i',i)}$ and $${tc('j','j')} = ${tc('j',j)}$ both equal ${tok('ok', a)} with nothing between them, so ${tok('ok', sub)} is an even-length palindrome.</p>`
+            + (better ? `<p>Length <b>2</b> beats the prior best of ${prev} — updating ${tok('best', `best = [${i}..${j}]`)}.</p>` : ''),
+          arcs: [[i, j, 'ok']], fx: [better ? 'best' : 'pal']
+        }));
+        continue;
+      }
+
+      // Guided O(1) DP Lookup Step!
+      rec.extra++;
+      rec.snap(Object.assign({}, base, {
+        type: 'lookup', pill: 'DP LOOKUP', pillCls: 'mir', line: 8,
+        title: `Outer ends match — read dp[${i + 1}][${j - 1}]`,
+        formula: `$$\\begin{aligned}${tc('fn','\\text{dp}')}[${tc('i','i')}][${tc('j','j')}] &= \\big(${tc('fn','s')}[${tc('i','i')}] = ${tc('fn','s')}[${tc('j','j')}]\\big) \\land ${tc('mir','\\text{dp}[i+1][j-1]')} \\\\[4pt] ${tc('fn','\\text{dp}')}[${tc('i', i)}][${tc('j', j)}] &= (${tc('ok', `\\texttt{${a}} = \\texttt{${b}}`)}) \\land ${tc('mir', `\\text{dp}[${i + 1}][${j - 1}]`)}\\end{aligned}$$`,
+        prose: `<p>Both boundary letters match (${tok('ok', a)}). Instead of re-scanning the interior ${tok('mir', s.slice(i + 1, j))}, follow the cobalt conduit directly to $${tc('mir', `\\text{dp}[${i + 1}][${j - 1}]`)}$.</p>
+          <p>That single $O(1)$ table read replaces an entire inner loop from brute force.</p>`,
+        arcs: [[i, j, 'ok']], inner: [i + 1, j - 1], dep: [i + 1, j - 1], fx: ['lookup']
+      }));
+
+      const innerT = rec.cells[K(i + 1, j - 1)] === 'T';
+      rec.cells[K(i, j)] = innerT ? 'T' : 'F';
+      const prev = spanLen(rec.best), better = innerT && L > prev;
+      if (better) { rec.best = [i, j]; rec.vars.best = `[${i}..${j}]`; }
+
+      rec.snap(Object.assign({}, base, {
+        type: better ? 'best' : (innerT ? 'true' : 'false'),
+        pill: better ? 'NEW BEST' : (innerT ? 'TRUE' : 'FALSE'),
+        pillCls: better ? 'best' : (innerT ? 'ok' : 'bad'),
+        line: better ? 11 : (innerT ? 9 : 8),
+        title: innerT ? (better ? `New longest palindrome: “${sub}”` : `Interior holds — dp[${i}][${j}] = True`) : `Interior failed — dp[${i}][${j}] = False`,
+        formula: `$$\\begin{aligned}${tc('mir', `\\text{dp}[${i + 1}][${j - 1}]`)} &= ${innerT ? tc('ok','\\top') : tc('bad','\\bot')} \\\\[4pt] \\implies ${tc('fn','\\text{dp}')}[${tc('i', i)}][${tc('j', j)}] &= ${innerT ? tc(better ? 'best' : 'ok','\\top') : tc('bad','\\bot')}\\end{aligned}$$`,
+        prose: innerT
+          ? `<p>The cached inner cell $${tc('mir', `\\text{dp}[${i + 1}][${j - 1}]`)}$ is ${tok('ok', 'True')}, confirming that wrapping it with ${tok('ok', a)} yields the palindrome ${tok(better ? 'best' : 'ok', sub)}.</p>`
+            + (better ? `<p>Length <b>${L}</b> surpasses ${prev}, crowning ${tok('best', `[${i}..${j}]`)} as the new best.</p>` : '')
+          : `<p>Although the outer letters match, the cached interior $${tc('mir', `\\text{dp}[${i + 1}][${j - 1}]`)}$ is ${tok('bad', 'False')} — so ${tok('bad', sub)} is not a palindrome.</p>`,
+        arcs: [[i, j, 'ok']], inner: [i + 1, j - 1], dep: [i + 1, j - 1],
+        fx: [better ? 'best' : (innerT ? 'pal' : 'mismatch')]
+      }));
+    }
+  }
+
+  Object.assign(rec.vars, { L: '–', i: '–', j: '–' });
+  const ans = s.slice(rec.best[0], rec.best[1] + 1);
+  rec.snap({
+    type: 'done', pill: 'COMPLETE', pillCls: 'best', line: 12,
+    title: `Table complete: “${ans}”`,
+    formula: `$$${tc('best','\\text{answer}')} = ${tc('fn','s')}[${tc('i', rec.best[0])}..${tc('j', rec.best[1])}] = ${tc('best', `\\texttt{"${esc(ans)}"}`)}$$`,
+    prose: `<p>All $${n * (n + 1) / 2}$ upper-triangle cells resolved in <b>${rec.cmp}</b> comparisons and <b>${rec.extra}</b> $O(1)$ table reads, using $${n * n}$ words of memory.</p>
+      <p>Notice that every arrow points strictly along the same anti-diagonal — try <b>Pyramid</b> view or switch to <b>Expand Center</b> to drop the table completely.</p>`,
+    cur: rec.best.slice(), span: rec.best.slice(), dpAlloc: n * n, fx: ['done']
+  });
+  return rec.steps;
+}
+
+/* 3. EXPAND AROUND CENTER — O(1) Space Hero */
+function genExpand(s) {
+  const n = s.length, m = 2 * n - 1;
+  const rec = makeRec(n, 10);
+  const cLens = new Array(m).fill(0), cDone = new Array(m).fill(false);
+  let bestC = 0;
+  rec.vars = { c: '–', l: '–', r: '–', best: '[0..0]' };
+  const snapE = o => rec.snap(Object.assign(o, { centerLens: cLens.slice(), centerDone: cDone.slice(), bestCenter: bestC }));
+
+  snapE({
+    type: 'init', pill: 'O(1) SPACE', pillCls: 'ok', line: 2,
+    title: 'Expand outward from 2n − 1 mirror axes',
+    formula: `$$\\begin{aligned}\\text{Centers} &= 2n - 1 = \\mathbf{${m}} \\quad (${n} \\text{ letters} + ${n - 1} \\text{ gaps}) \\\\[4pt] (${tc('i','l')}, ${tc('j','r')}) &= \\big(\\lfloor ${tc('c','c')}/2 \\rfloor,\\; \\lfloor ${tc('c','c')}/2 \\rfloor + (${tc('c','c')} \\bmod 2)\\big)\\end{aligned}$$`,
+    prose: `<p>Every palindrome grows symmetrically from a single center — either directly on a character (odd length) or in the gap between two characters (even length).</p>
+      <p>By expanding outward with just two integer pointers $(${tc('i','l')}, ${tc('j','r')})$, we eliminate the entire $n \\times n$ DP table and reach optimal <b>$O(1)$ auxiliary space</b>.</p>`
+  });
+
+  for (let c = 0; c < m; c++) {
+    rec.hit(3); rec.extra = c + 1;
+    let l = c >> 1, r = l + (c & 1);
+    const isOdd = !(c & 1);
+    Object.assign(rec.vars, { c, l, r });
+
+    snapE({
+      type: 'center', pill: isOdd ? `ODD c=${c}` : `GAP c=${c}`, pillCls: 'c', line: 4,
+      title: isOdd ? `Lock mirror onto letter s[${l}] = '${s[l]}'` : `Lock mirror onto gap between ${l} and ${r}`,
+      formula: `$$${tc('c','c')} = ${tc('c', c)} \\;\\implies\\; ${tc('i','l')} = ${tc('i', l)}, \\quad ${tc('j','r')} = ${tc('j', r)}$$`,
+      prose: isOdd
+        ? `<p>Even center index $${tc('c','c')} = ${tc('c', c)}$ places the mirror laser directly through character ${tok('c', s[l])} at index ${l}, generating odd-length palindromes.</p>`
+        : `<p>Odd center index $${tc('c','c')} = ${tc('c', c)}$ places the mirror laser cleanly in the gap between ${tok('i', s[l])} and ${tok('j', s[r])}, generating even-length palindromes.</p>`,
+      center: c, lp: l, rp: r, fx: ['center']
+    });
+
+    const arcs = [];
+    let why = 'edge';
+    while (true) {
+      if (l < 0 || r >= n) { why = 'edge'; break; }
+      rec.cmp++;
+      if (s[l] !== s[r]) { arcs.push([l, r, 'bad']); why = 'mismatch'; break; }
+      arcs.push([l, r, 'ok']);
+      const curL = r - l + 1;
+      cLens[c] = curL;
+      Object.assign(rec.vars, { l, r });
+      snapE({
+        type: 'expand', pill: `LEN ${curL}`, pillCls: 'ok', line: 5,
+        title: l === r ? `Center character holds (len 1)` : `Symmetric pair holds — widen span`,
+        formula: `$$\\begin{aligned}${tc('fn','s')}[${tc('i', l)}] &= ${tc('ok', `\\texttt{${s[l]}}`)} = ${tc('fn','s')}[${tc('j', r)}] \\\\[4pt] \\text{len} &= ${tc('j', r)} - ${tc('i', l)} + 1 = \\mathbf{${curL}}, \\quad (${tc('i','l')}, ${tc('j','r')}) \\to (${tc('i', l - 1)}, ${tc('j', r + 1)})\\end{aligned}$$`,
+        prose: l === r
+          ? `<p>The center letter ${tok('ok', s[l])} matches itself trivially, giving length <b>1</b>. Push pointers outward to $${tc('i','l')} = ${tc('i', l - 1)}$ and $${tc('j','r')} = ${tc('j', r + 1)}$.</p>`
+          : `<p>Outward characters match at ${tok('ok', s[l])}, expanding the palindrome around $${tc('c', `c = ${c}`)}$ to ${tok('ok', s.slice(l, r + 1))} (length <b>${curL}</b>). Keep stepping outward.</p>`,
+        center: c, span: [l, r], lp: l, rp: r, arcs: arcs.slice(), fx: ['match']
+      });
+      l--; r++; rec.hit(6);
+    }
+
+    cDone[c] = true;
+    const lo = l + 1, hi = r - 1, len = hi - lo + 1;
+    const prev = spanLen(rec.best), better = len > prev;
+    if (better) { rec.best = [lo, hi]; bestC = c; rec.vars.best = `[${lo}..${hi}]`; }
+    Object.assign(rec.vars, { l, r });
+
+    snapE({
+      type: better ? 'best' : 'stop',
+      pill: better ? 'NEW BEST' : (why === 'mismatch' ? 'FRACTURE' : 'BOUNDARY'),
+      pillCls: better ? 'best' : (why === 'mismatch' ? 'bad' : ''),
+      line: better ? 9 : 7,
+      title: better ? `Center c=${c} crowns “${s.slice(lo, hi + 1)}”` : `Expansion halts at center c = ${c}`,
+      formula: why === 'mismatch'
+        ? `$$\\begin{aligned}${tc('fn','s')}[${tc('i', l)}] &= ${tc('bad', `\\texttt{${s[l]}}`)} \\;\\neq\\; ${tc('bad', `\\texttt{${s[r]}}`)} = ${tc('fn','s')}[${tc('j', r)}] \\\\[4pt] \\text{max span} &= ${len > 0 ? `${tc('fn','s')}[${tc('i', lo)}..${tc('j', hi)}] \\;(\\text{len } ${len})` : '\\varnothing \\;(\\text{len } 0)'}\\end{aligned}$$`
+        : `$$\\begin{aligned}\\text{Out of bounds: } &${tc('i','l')} = ${tc('i', l)},\\; ${tc('j','r')} = ${tc('j', r)} \\\\[4pt] \\text{max span} &= ${tc('fn','s')}[${tc('i', lo)}..${tc('j', hi)}] \\;(\\text{len } \\mathbf{${len}})\\end{aligned}$$`,
+      prose: (why === 'mismatch'
+        ? `<p>The mirror breaks because ${tok('bad', s[l])} $\\neq$ ${tok('bad', s[r])}. Nothing wider around center $${tc('c', c)}$ can ever be symmetric, so this chain terminates immediately.</p>`
+        : `<p>A pointer stepped past the edge of the string ($${tc('i','l')} = ${tc('i', l)}, ${tc('j','r')} = ${tc('j', r)}$), completing expansion from center $${tc('c', c)}$.</p>`)
+        + (len > 0
+          ? `<p>Widest palindrome here is ${tok(better ? 'best' : 'ok', s.slice(lo, hi + 1))} (length <b>${len}</b>).` + (better ? ` Beats ${prev} — updating $${tc('best','\\text{best}')}$!` : ` Does not beat ${prev}.`) + `</p>`
+          : `<p>No even palindrome forms across this gap.</p>`),
+      center: c, span: len > 0 ? [lo, hi] : null, lp: l, rp: r,
+      arcs: arcs.slice(), fx: [better ? 'best' : (why === 'mismatch' ? 'mismatch' : 'edge')]
+    });
+  }
+
+  Object.assign(rec.vars, { c: '–', l: '–', r: '–' });
+  const ans = s.slice(rec.best[0], rec.best[1] + 1);
+  snapE({
+    type: 'done', pill: 'COMPLETE', pillCls: 'best', line: 10,
+    title: `O(1) space pass complete: “${ans}”`,
+    formula: `$$${tc('best','\\text{answer}')} = ${tc('fn','s')}[${tc('i', rec.best[0])}..${tc('j', rec.best[1])}] = ${tc('best', `\\texttt{"${esc(ans)}"}`)}$$`,
+    prose: `<p>Finished all $${m}$ centers in <b>${rec.cmp}</b> comparisons while storing strictly <b>4 integers</b> — zero table allocation.</p>
+      <p>Can we avoid re-expanding inside an already-discovered large palindrome? Switch to <b>Manacher</b> to reach linear $\\Theta(n)$ time.</p>`,
+    span: rec.best.slice(), center: bestC, fx: ['done']
+  });
+  return rec.steps;
+}
+
+/* 4. MANACHER'S ALGORITHM — Granular Θ(n) Stepper Emphasizing Mirror Role & Expand-Center Evolution */
+function genManacher(s) {
+  const n = s.length;
+  const T = ['#'];
+  for (let k = 0; k < n; k++) { T.push(s[k]); T.push('#'); }
+  const m = T.length;
+  const P = new Array(m).fill(0), settled = new Array(m).fill(false);
+  let C = 0, R_edge = 0, bestI = 1, skippedCmp = 0;
+
+  const rec = makeRec(n, 12);
+  rec.vars = { i: '–', C: 0, R: 0, mir: '–', 'P[i]': '–', best: '[0..0]' };
+
+  const mkMan = (extra = {}) => Object.assign({
+    T, P: P.slice(), settled: settled.slice(),
+    C, R: R_edge, L: 2 * C - R_edge, i: null, mir: null, bestI,
+    cmpPair: null, cmpOk: null,
+    phase: 'init',           // 'init' | 'off' | 'active' | 'reflect' | 'inherit' | 'expand' | 'stop' | 'edge' | 'env' | 'done'
+    mirKind: 'fn',           // CSS class for HUD & callout: 'fn' | 'off' | 'exact' | 'touch' | 'cutoff' | 'expand'
+    mirLabel: 'SENTINEL TRANSFORM',
+    callout: '',
+    twinSpan: null,          // [lo, hi] of mirror's palindrome on T[]
+    spillSpan: null,         // [lo, L-1] if twinSpan spills strictly left of wall L!
+    safeSpan: null,          // [i - inh, i + inh] guaranteed by mirror
+    showDist: false,         // draw coral caliper R - i between i and R
+    skippedCmp
+  }, extra);
+
+  const snapM = (o, manExtra = {}) => rec.snap(Object.assign(o, { man: mkMan(manExtra) }));
+
+  // Step 0: Evolution from Expand Around Center -> Manacher
+  snapM({
+    type: 'init', pill: 'EVOLUTION', pillCls: 'fn', line: 2,
+    title: 'From Expand Center to Manacher’s Mirror',
+    formula: `$$\\begin{aligned}|${tc('fn','T')}| &= 2n + 1 = \\mathbf{${m}} \\\\[4pt] ${tc('fn','P')}[${tc('i','i')}] &\\ge \\min\\!\\big(${tc('j','R')} - ${tc('i','i')},\\; ${tc('fn','P')}[${tc('mir','2C - i')}]\\big) \\quad (${tc('i','i')} < ${tc('j','R')})\\end{aligned}$$`,
+    prose: `<p><b>Why Expand Center hits $O(n^2)$:</b> Expand Center walks every center from radius $0$, completely forgetting any giant palindrome it just discovered.</p>
+      <p><b>Manacher’s two upgrades:</b> (1) Pad $s$ with <code>#</code> into $${tc('fn','T')}$ so every letter and gap shares one uniform index array $${tc('fn','P')}$; (2) keep the rightmost palindrome $[L, ${tc('j','R')}]$ centered at $${tc('c','C')}$ as a <b>live mirror</b> so centers inside $[L, ${tc('j','R')}]$ skip inner work.</p>`
+  }, {
+    phase: 'init', mirKind: 'fn', mirLabel: 'UPGRADE FROM EXPAND CENTER',
+    callout: `<b>Expand Center</b> starts every center at radius $0$. <b>Manacher</b> pads $s$ into $${tc('fn','T')}$ and caches the rightmost palindrome $[L..${tc('j','R')}]$ around $${tc('c','C')}$ as a mirror to skip redundant comparisons.`
+  });
+
+  for (let i = 0; i < m; i++) {
+    rec.hit(4);
+    const L_env = 2 * C - R_edge;
+    let mir = null;
+    let mirCase = 'off'; // 'off' | 'exact' | 'touch' | 'cutoff'
+    Object.assign(rec.vars, { i, C, R: R_edge, mir: '–', 'P[i]': 0 });
+
+    if (i >= R_edge) {
+      // GRANULAR STEP A (MIRROR OFF): Outside envelope -> behaves identically to Expand Center!
+      snapM({
+        type: 'pick', pill: 'MIRROR OFF', pillCls: 'i', line: 4,
+        title: `i = ${i} is outside [L..R] — Mirror is OFF`,
+        formula: `$$\\begin{aligned}${tc('i', i)} &\\ge ${tc('j', R_edge)} \\quad (\\text{at or past wall } ${tc('j','R')}) \\\\[4pt] ${tc('fn','P')}[${tc('i', i)}] &= 0 \\;\\longrightarrow\\; \\text{run Expand Center from } 0\\end{aligned}$$`,
+        prose: `<p>Index $${tc('i','i')} = ${tc('i', i)}$ sits at or past the right wall $${tc('j','R')} = ${tc('j', R_edge)}$. The known palindrome envelope $[${L_env}..${tc('j', R_edge)}]$ does <b>not</b> cover $${tc('i', i)}$.</p>
+          <p><b>Mirror is OFF:</b> we have no reflected twin to copy, so Manacher behaves <b>identically to Expand Around Center</b> — starting at radius $0$ and comparing outward around ${tok('i', T[i])}.</p>`
+      }, {
+        i, phase: 'off', mirKind: 'off', mirLabel: `MIRROR OFF · i=${i} ≥ R=${R_edge}`,
+        callout: `<b>Mirror OFF</b> ($${tc('i', i)} \\ge ${tc('j', R_edge)}$): outside $[${L_env}..${tc('j', R_edge)}]$, no prior symmetry applies — falls back to <b>Expand Center</b> from radius $0$.`
+      });
+    } else {
+      // i < R_edge: MIRROR IS ACTIVE! Break into 2 super-clear granular steps: REFLECT then CLAMP/INHERIT!
+      mir = 2 * C - i;
+      const distR = R_edge - i;
+      const pMir = P[mir];
+      const inherited = Math.min(distR, pMir);
+      const twinLo = mir - pMir, twinHi = mir + pMir;
+      mirCase = pMir < distR ? 'exact' : (pMir === distR ? 'touch' : 'cutoff');
+      const spillSpan = twinLo < L_env ? [twinLo, L_env - 1] : null;
+      rec.hit(5);
+      Object.assign(rec.vars, { mir, 'P[i]': 0 });
+
+      // GRANULAR STEP B1: REFLECT across C and measure twin span vs wall R!
+      snapM({
+        type: 'reflect', pill: 'REFLECT', pillCls: 'mir', line: 5,
+        title: `i = ${i} inside [L..R] — reflect across C = ${C}`,
+        formula: `$$\\begin{aligned}${tc('i', i)} &< ${tc('j', R_edge)} \\quad (\\text{inside envelope } [${L_env}..${tc('j', R_edge)}]) \\\\[4pt] ${tc('mir','\\text{mir}')} &= 2(${tc('c', C)}) - ${tc('i', i)} = ${tc('mir', mir)}, \\quad ${tc('fn','P')}[${tc('mir', mir)}] = \\mathbf{${pMir}}, \\quad ${tc('j','R')} - ${tc('i','i')} = \\mathbf{${distR}}\\end{aligned}$$`,
+        prose: `<p>Unlike Expand Center, $${tc('i','i')} = ${tc('i', i)}$ sits inside the verified mirror $[${L_env}..${tc('j', R_edge)}]$ around $${tc('c', `C = ${C}`)}$. Reflecting $${tc('i', i)}$ across $${tc('c', C)}$ lands on already-solved twin $${tc('mir', `\\text{mir} = ${mir}`)}$ (span $[${twinLo}..${twinHi}]$, radius <b>${pMir}</b>).</p>
+          <p>Before copying, we check how close $${tc('i', i)}$ is to the right wall: $${tc('j','R')} - ${tc('i','i')} = ${tc('j', R_edge)} - ${tc('i', i)} = \\mathbf{${distR}}$. ${
+            mirCase === 'cutoff'
+              ? `Notice the red dashed zone: twin $${tc('mir', mir)}$ <b>spills past left wall $L = ${L_env}$</b>!`
+              : mirCase === 'touch'
+                ? `Twin $${tc('mir', mir)}$ reaches <b>exactly to left wall $L = ${L_env}$</b>.`
+                : `Twin $${tc('mir', mir)}$ stays <b>strictly inside wall $L = ${L_env}$</b>.`
+          }</p>`
+      }, {
+        i, mir, phase: 'reflect',
+        mirKind: mirCase === 'cutoff' ? 'cutoff' : (mirCase === 'touch' ? 'touch' : 'exact'),
+        mirLabel: `REFLECT · mir = 2(${C}) − ${i} = ${mir}`,
+        twinSpan: pMir > 0 ? [twinLo, twinHi] : [mir, mir],
+        spillSpan,
+        showDist: true,
+        callout: `<b>Step 1 — Reflect:</b> $${tc('i', i)} < ${tc('j', R_edge)}$ reflects across $${tc('c', `C=${C}`)}$ to twin $${tc('mir', `\\text{mir}=${mir}`)}$ ($${tc('fn','P')}[${tc('mir', mir)}]=${pMir}$) vs. wall distance $${tc('j','R')}-${tc('i','i')}=${distR}$.`
+      });
+
+      // GRANULAR STEP B2: CLAMP & INHERIT — Explain EXACTLY why mirror stays valid OR gets cut off at wall R!
+      P[i] = inherited;
+      if (inherited > 0) { rec.extra++; skippedCmp += inherited; }
+      Object.assign(rec.vars, { mir, 'P[i]': inherited });
+
+      const caseTitle = mirCase === 'cutoff'
+        ? `Mirror CUT OFF at wall R = ${R_edge} — clamp P[${i}] to ${inherited}`
+        : mirCase === 'touch'
+          ? `Mirror hits wall L = ${L_env} — safe to R, probe beyond!`
+          : `Perfect reflection — copy P[${mir}] = ${inherited} verbatim`;
+
+      const casePill = mirCase === 'cutoff' ? 'CLAMPED AT R' : (mirCase === 'touch' ? 'HITS WALL L' : 'EXACT MIRROR');
+      const casePillCls = mirCase === 'cutoff' ? 'bad' : (mirCase === 'touch' ? 'c' : 'mir');
+
+      const caseProse = mirCase === 'cutoff'
+        ? `<p><b>Why the mirror becomes “off” past wall $${tc('j','R')}$:</b> twin $${tc('mir', mir)}$ spans $[${twinLo}..${twinHi}]$, spilling past left wall $L = ${L_env}$. Because the giant mirror around $${tc('c', C)}$ <b>broke at $T[${L_env - 1}] \\neq T[${R_edge + 1}]$</b>, the reflection stops being valid beyond wall $${tc('j', R_edge)}$.</p>
+           <p>So we <b>clamp</b> $${tc('fn','P')}[${tc('i', i)}] = \\min(${tc('j', distR)},\\; ${pMir}) = \\mathbf{${inherited}}$ — skipping <b>${inherited}</b> inner comparison${inherited === 1 ? '' : 's'} that Expand Center would redo, without falsely copying past wall $${tc('j', R_edge)}$.</p>`
+        : mirCase === 'touch'
+          ? `<p>Twin $${tc('mir', mir)}$ touches wall $L = ${L_env}$ exactly ($${tc('fn','P')}[${tc('mir', mir)}] = ${tc('j','R')} - ${tc('i','i')} = ${inherited}$). Symmetry guarantees $${tc('fn','P')}[${tc('i', i)}] \\ge ${inherited}$ up to wall $${tc('j', R_edge)}$ (<b>${inherited} comparison${inherited === 1 ? '' : 's'} skipped</b> vs. Expand Center!).</p>
+             <p><b>Beyond wall $${tc('j', R_edge)}$, the mirror stops:</b> we don't know $T[${R_edge + 1}]$ yet, so Expand Center resumes <em>only starting past $${tc('j', R_edge)}$</em> — and every match pushes $${tc('j','R')}$ strictly right.</p>`
+          : `<p>Twin $${tc('mir', mir)}$ fits strictly inside $[${L_env}..${tc('j', R_edge)}]$ ($${pMir} < ${distR}$). That means $${tc('mir', mir)}$ stopped because of a <b>real mismatch inside the mirror</b>, which is reflected identically around $${tc('i', i)}$.</p>
+             <p>We inherit $${tc('fn','P')}[${tc('i', i)}] = ${inherited}$ in $O(1)$ (${inherited > 0 ? `<b>${inherited} comparison${inherited === 1 ? '' : 's'} skipped</b> vs. Expand Center` : 'zero inner expansion needed'}) — the outer probe will fail immediately.</p>`;
+
+      const caseCallout = mirCase === 'cutoff'
+        ? `<b>Mirror Cut Off at Wall $${tc('j', `R=${R_edge}`)}$!</b> Twin $${tc('mir', mir)}$ spilled past $L=${L_env}$ where symmetry broke, so clamp $${tc('fn','P')}[${tc('i', i)}] = \\min(${distR}, ${pMir}) = \\mathbf{${inherited}}$ (skips ${inherited} cmp).`
+        : mirCase === 'touch'
+          ? `<b>Mirror Reaches Wall $${tc('j', `R=${R_edge}`)}$:</b> inherit $${tc('fn','P')}[${tc('i', i)}] = \\mathbf{${inherited}}$ (skips ${inherited} cmp), then probe past wall $${tc('j', R_edge)}$ where mirror info ends.`
+          : `<b>Exact Mirror Copy:</b> twin $${tc('mir', mir)}$ stays strictly inside $L=${L_env}$ $\\implies$ $${tc('fn','P')}[${tc('i', i)}] = \\mathbf{${inherited}}$ (${inherited > 0 ? `skips ${inherited} cmp` : 'guaranteed length 0'}).`;
+
+      snapM({
+        type: 'mirror', pill: casePill, pillCls: casePillCls, line: 6,
+        title: caseTitle,
+        formula: `$$\\begin{aligned}${tc('fn','P')}[${tc('i', i)}] &= \\min\\!\\big(\\underbrace{${tc('j', R_edge)} - ${tc('i', i)}}_{${distR}},\\; \\underbrace{${tc('fn','P')}[${tc('mir', mir)}]}_{${pMir}}\\big) = \\mathbf{${inherited}} \\\\[4pt] &${
+          mirCase === 'cutoff' ? tc('bad', '\\text{Clamped at wall } R \\; (P[\\text{mir}] > R - i)')
+            : mirCase === 'touch' ? tc('c', '\\text{Touches wall } L \\; (\\text{probe past } R)')
+            : tc('mir', '\\text{Strictly inside } [L..R] \\; (\\text{exact copy})')
+        }\\end{aligned}$$`,
+        prose: caseProse,
+        span: inherited > 0 ? [(i - inherited) >> 1, ((i - inherited) >> 1) + inherited - 1] : null,
+        fx: ['mirror']
+      }, {
+        i, mir, phase: 'inherit',
+        mirKind: mirCase,
+        mirLabel: mirCase === 'cutoff' ? `MIRROR CUT OFF AT WALL R=${R_edge}` : (mirCase === 'touch' ? `TOUCHES WALL L=${L_env} · PROBE PAST R` : `EXACT MIRROR · SAVED +${inherited} CMP`),
+        twinSpan: pMir > 0 ? [twinLo, twinHi] : [mir, mir],
+        spillSpan,
+        safeSpan: inherited > 0 ? [i - inherited, i + inherited] : null,
+        showDist: true,
+        callout: caseCallout
+      });
+    }
+
+    // GRANULAR STEP C: OUTWARD PROBE LOOP (with safe \# escaping + explicit boundary stop!)
+    let stopReason = 'edge';
+    let expandedBeyondR = 0;
+    while (true) {
+      const a = i - P[i] - 1, b = i + P[i] + 1;
+      if (a < 0 || b >= m) { stopReason = 'edge'; break; }
+      rec.cmp++; rec.hit(7);
+      const pastR = b > R_edge;
+      const ta = texLit(T[a]), tb = texLit(T[b]);
+
+      if (T[a] === T[b]) {
+        P[i]++; rec.hit(9);
+        if (pastR) expandedBeyondR++;
+        Object.assign(rec.vars, { 'P[i]': P[i] });
+        const os = (i - P[i]) >> 1, oe = os + P[i] - 1;
+        snapM({
+          type: 'expand', pill: pastR ? `PAST R · P[${i}]=${P[i]}` : `MATCH · P[${i}]=${P[i]}`, pillCls: 'ok', line: 9,
+          title: pastR ? `Break past wall R — widen P[${i}] to ${P[i]}` : `Outward match widens P[${i}] to ${P[i]}`,
+          formula: `$$\\begin{aligned}${tc('fn','T')}[${a}] &= ${tc('ok', `\\texttt{${ta}}`)} \\;=\\; ${tc('ok', `\\texttt{${tb}}`)} = ${tc('fn','T')}[${b}] \\\\[4pt] ${tc('fn','P')}[${tc('i', i)}] &\\longleftarrow \\mathbf{${P[i]}} ${pastR ? `\\quad (b = ${b} > ${tc('j','R')} = ${tc('j', R_edge)})` : ''}\\end{aligned}$$`,
+          prose: `<p>Probing outward compares $${tc('fn','T')}[${a}]$ and $${tc('fn','T')}[${b}]$: both are ${tok('ok', T[a])}, extending radius $${tc('fn','P')}[${tc('i', i)}]$ to <b>${P[i]}</b>`
+            + (P[i] > 0 ? ` (original substring ${tok('ok', s.slice(os, oe + 1))}).` : '.') + `</p>`
+            + (pastR
+              ? `<p><b>Amortized $\\Theta(n)$ key:</b> right probe $b = ${b}$ reached strictly <b>past wall $${tc('j', `R = ${R_edge}`)}$</b> into unexplored characters — this match will push $${tc('j','R')}$ strictly right!</p>`
+              : `<p>Because every match at $b > ${tc('j','R')}$ permanently advances the right wall, this loop runs at most $2n$ successful times across the whole algorithm.</p>`),
+          span: P[i] > 0 ? [os, oe] : null,
+          fx: ['manMatch']
+        }, {
+          i, mir, phase: 'expand',
+          mirKind: 'expand',
+          mirLabel: pastR ? `EXPANDING PAST WALL R=${R_edge}` : `EXPANDING CENTER i=${i}`,
+          cmpPair: [a, b], cmpOk: true,
+          safeSpan: [a, b],
+          callout: `<b>Match!</b> $${tc('fn','T')}[${a}] = ${tc('fn','T')}[${b}] = ${tc('ok', `\\texttt{${ta}}`)}$ $\\implies$ $${tc('fn','P')}[${tc('i', i)}] = \\mathbf{${P[i]}}$` + (pastR ? ` (breaks past wall $${tc('j', `R=${R_edge}`)}$!).` : '.')
+        });
+      } else {
+        stopReason = 'mis';
+        const whyNote = mirCase === 'exact'
+          ? `<p><b>Mirror predicted this stop!</b> Because twin $${tc('mir', mir)}$ broke strictly inside $[${L_env}..${tc('j', R_edge)}]$, its reflected outer pair around $${tc('i', i)}$ failed immediately on the very first probe.</p>`
+          : mirCase === 'cutoff'
+            ? `<p><b>Proof of why the mirror was cut off at $${tc('j', `R=${R_edge}`)}$:</b> around twin $${tc('mir', mir)}$ the character past $L$ matched, whereas here $${tc('fn','T')}[${b}] = ${tc('bad', `\\texttt{${tb}}`)}$ broke symmetry right past wall $${tc('j', R_edge)}$.</p>`
+            : `<p>Every center triggers at most <b>one</b> failing probe across the entire algorithm — at most $2n+1$ total mismatches $\\implies \\Theta(n)$.</p>`;
+
+        snapM({
+          type: 'mismatch', pill: 'STOP', pillCls: 'bad', line: 8,
+          title: `Mismatch finalizes P[${i}] = ${P[i]}`,
+          formula: `$$\\begin{aligned}${tc('fn','T')}[${a}] &= ${tc('bad', `\\texttt{${ta}}`)} \\;\\neq\\; ${tc('bad', `\\texttt{${tb}}`)} = ${tc('fn','T')}[${b}] \\\\[4pt] ${tc('fn','P')}[${tc('i', i)}] &\\text{ finalized at } \\mathbf{${P[i]}}\\end{aligned}$$`,
+          prose: `<p>Outer pair $${tc('fn','T')}[${a}]$ (${tok('bad', T[a])}) and $${tc('fn','T')}[${b}]$ (${tok('bad', T[b])}) disagree, ending expansion at $${tc('fn','P')}[${tc('i', i)}] = \\mathbf{${P[i]}}$. </p>${whyNote}`,
+          span: P[i] > 0 ? [(i - P[i]) >> 1, ((i - P[i]) >> 1) + P[i] - 1] : null,
+          fx: ['manMis']
+        }, {
+          i, mir, phase: 'stop',
+          mirKind: mirCase === 'cutoff' ? 'cutoff' : 'off',
+          mirLabel: `FINALIZED P[${i}] = ${P[i]}`,
+          cmpPair: [a, b], cmpOk: false,
+          safeSpan: P[i] > 0 ? [i - P[i], i + P[i]] : null,
+          callout: `<b>Stop:</b> $${tc('fn','T')}[${a}] = ${tc('bad', `\\texttt{${ta}}`)} \\neq ${tc('bad', `\\texttt{${tb}}`)} = ${tc('fn','T')}[${b}]$ — finalizes $${tc('fn','P')}[${tc('i', i)}] = \\mathbf{${P[i]}}$.`
+        });
+        break;
+      }
+    }
+
+    if (stopReason === 'edge') {
+      const a = i - P[i] - 1, b = i + P[i] + 1;
+      snapM({
+        type: 'edge', pill: 'EDGE STOP', pillCls: '', line: 7,
+        title: `Reached boundary of T[] — P[${i}] = ${P[i]}`,
+        formula: `$$\\begin{aligned}\\text{Next probe } &(${a},\\; ${b}) \\notin [0..${m - 1}] \\\\[4pt] \\implies\\; &${tc('fn','P')}[${tc('i', i)}] = \\mathbf{${P[i]}}\\end{aligned}$$`,
+        prose: `<p>The next outward pair $(${a}, ${b})$ hits the edge of $${tc('fn','T')}$, so expansion stops cleanly with $${tc('fn','P')}[${tc('i', i)}] = \\mathbf{${P[i]}}$. </p>`,
+        span: P[i] > 0 ? [(i - P[i]) >> 1, ((i - P[i]) >> 1) + P[i] - 1] : null
+      }, {
+        i, mir, phase: 'edge',
+        mirKind: mirCase === 'off' ? 'off' : mirCase,
+        mirLabel: `ARRAY EDGE · P[${i}] = ${P[i]}`,
+        safeSpan: P[i] > 0 ? [i - P[i], i + P[i]] : null,
+        callout: `<b>Boundary hit:</b> next pair $(${a}, ${b})$ falls outside $[0..${m - 1}]$, finalizing $${tc('fn','P')}[${tc('i', i)}] = \\mathbf{${P[i]}}$.`
+      });
+    }
+
+    settled[i] = true;
+    const oldR = R_edge, oldC = C;
+    const pushedR = i + P[i] > R_edge;
+    if (pushedR) { C = i; R_edge = i + P[i]; Object.assign(rec.vars, { C, R: R_edge }); }
+    const better = P[i] > spanLen(rec.best);
+    if (better) {
+      const os = (i - P[i]) >> 1;
+      rec.best = [os, os + P[i] - 1];
+      bestI = i;
+      rec.vars.best = `[${rec.best[0]}..${rec.best[1]}]`;
+    }
+
+    if (pushedR || better) {
+      const sub = P[i] > 0 ? s.slice(rec.best[0], rec.best[1] + 1) : '';
+      snapM({
+        type: better ? 'best' : 'env',
+        pill: better ? 'NEW BEST + SHIFT R' : 'ADVANCE WALL R',
+        pillCls: better ? 'best' : 'c',
+        line: 10,
+        title: better ? `New best “${sub}” & mirror shifts to C = ${C}` : `Advance mirror wall R: ${oldR} → ${R_edge}`,
+        formula: pushedR
+          ? `$$\\begin{aligned}${tc('i', i)} + ${tc('fn','P')}[${tc('i', i)}] &= ${i + P[i]} > ${tc('j', oldR)} \\\\[4pt] (${tc('c','C')},\\; ${tc('j','R')}) &: (${tc('c', oldC)}, ${tc('j', oldR)}) \\longrightarrow (${tc('c', C)},\\; ${tc('j', R_edge)})\\end{aligned}$$`
+          : `$$${tc('fn','P')}[${tc('i', i)}] = \\mathbf{${P[i]}} \\;\\implies\\; ${tc('best','\\text{best}')} = ${tc('best', `\\texttt{"${texLit(sub)}"}`)}$$`,
+        prose: (pushedR ? `<p>Because $${tc('i', i)} + ${tc('fn','P')}[${tc('i', i)}] = ${i + P[i]}$ reaches strictly past old wall $${tc('j', oldR)}$, we install a <b>new rightmost mirror</b> $[${2 * C - R_edge}..${tc('j', R_edge)}]$ centered at $${tc('c', `C = ${C}`)}$. Future indices $i < ${tc('j', R_edge)}$ will reflect across this mirror!</p>` : '')
+          + (better ? `<p>Radius $${tc('fn','P')}[${tc('i', i)}] = ${P[i]}$ crowns ${tok('best', sub)} as the new longest palindrome!</p>` : ''),
+        span: P[i] > 0 ? [(i - P[i]) >> 1, ((i - P[i]) >> 1) + P[i] - 1] : null,
+        fx: [better ? 'best' : 'env']
+      }, {
+        i, mir: null, phase: 'env',
+        mirKind: better ? 'expand' : 'touch',
+        mirLabel: `NEW MIRROR [L=${2 * C - R_edge} .. C=${C} .. R=${R_edge}]`,
+        callout: `<b>New Mirror Installed:</b> $[${2 * C - R_edge}..${tc('j', R_edge)}]$ around $${tc('c', `C=${C}`)}$ advances wall $${tc('j','R')}$ from ${oldR} $\\to$ <b>${R_edge}</b>` + (better ? ` and crowns ${tok('best', sub)}!` : '.')
+      });
+    }
+  }
+
+  const ans = s.slice(rec.best[0], rec.best[1] + 1);
+  Object.assign(rec.vars, { i: '–', mir: '–', 'P[i]': P[bestI] });
+  snapM({
+    type: 'done', pill: 'COMPLETE', pillCls: 'best', line: 12,
+    title: `Linear Θ(n) pass complete: “${ans}”`,
+    formula: `$$\\begin{aligned}\\max ${tc('fn','P')} &= ${tc('fn','P')}[${tc('best', bestI)}] = \\mathbf{${P[bestI]}} \\\\[4pt] ${tc('best','\\text{answer}')} &= ${tc('fn','s')}[${tc('i', rec.best[0])}..${tc('j', rec.best[1])}] = ${tc('best', `\\texttt{"${texLit(ans)}"}`)}\\end{aligned}$$`,
+    prose: `<p>Manacher finished in <b>${rec.cmp}</b> comparisons while <b>skipping ${skippedCmp} inner comparisons</b> via mirror reflections (Expand Center on $T$ would do ${rec.cmp + skippedCmp}).</p>
+      <p>The tallest pillar $${tc('fn','P')}[${bestI}] = ${P[bestI]}$ maps straight back to ${tok('best', ans)} in $O(1)$.</p>`,
+    span: rec.best.slice(),
+    fx: ['done']
+  }, {
+    i: bestI, mir: null, phase: 'done',
+    mirKind: 'expand', mirLabel: `COMPLETE · SAVED +${skippedCmp} COMPARISONS`,
+    callout: `<b>Done in $\\Theta(n)$:</b> ${rec.cmp} comparisons (${skippedCmp} skipped by mirror vs. Expand Center). Tallest pillar $${tc('fn','P')}[${bestI}] = ${P[bestI]}$ $\\implies$ ${tok('best', ans)}.`
+  });
+  return rec.steps;
+}
+
+const GENERATORS = { brute: genBrute, dp: genDP, expand: genExpand, manacher: genManacher };
+
+function solveFast(s) {
+  let b = [0, 0];
+  for (let c = 0; c < 2 * s.length - 1; c++) {
+    let l = c >> 1, r = l + (c & 1);
+    while (l >= 0 && r < s.length && s[l] === s[r]) { l--; r++; }
+    if (r - l - 2 > b[1] - b[0]) b = [l + 1, r - 1];
+  }
+  return b;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   APPLICATION STATE & KATEX HELPER
+   ═══════════════════════════════════════════════════════════════════════════ */
+const ST = {
+  s: 'babad',
+  mode: 'dp',
+  dpView: 'table',
+  tab: 'explain',
+  studyOpen: true,
+  steps: [],
+  k: 0,
+  playing: false,
+  speed: 1,
+  timer: null,
+  fwd: false,
+  jump: {},
+  ribGeo: null,
+  matGeo: null,
+  exGeo: null,
+  randLen: 9,
+  randAlpha: 3
+};
+
+const studio = $('#studio');
+const ribbonBand = $('#ribbonBand'), ribbonSvg = $('#ribbonSvg');
+const matrixArena = $('#matrixArena'), matrixBoard = $('#matrixBoard'), matrixSvg = $('#matrixSvg'), matrixSvgG = $('#matrixSvgG');
+const expandUnified = $('#expandUnified'), expandSvg = $('#expandSvg');
+const hoverTip = $('#hoverTip');
+
+let ribTiles = [], ribPtrs = [];
+let matCells = {}, matColAx = [], matRowAx = [];
+let exTiles = [], exPtrs = [], exNodes = [], exBars = [];
+let manSEls = [], manTEls = [], manIdxEls = [], manPEls = [], manBarEls = [];
+
+function renderTex(str) {
+  return str.replace(/\$\$([^$]+)\$\$|\$([^$]+)\$/g, (m, disp, inl) => {
+    const expr = disp || inl;
+    if (!window.katex) return `<code style="font-family:var(--mono);font-size:.88em">${esc(expr)}</code>`;
+    try { return katex.renderToString(expr, { displayMode: !!disp, throwOnError: false }); }
+    catch { return m; }
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CANVAS VFX ENGINE (Crisp, Guided, Bounded!)
+   ═══════════════════════════════════════════════════════════════════════════ */
+const vfxCv = $('#vfxCanvas'), vfxCtx = vfxCv.getContext('2d');
+const fxItems = [];
+let vfxActive = false;
+
+function resizeVfx() {
+  const dpr = devicePixelRatio || 1;
+  vfxCv.width = Math.round(innerWidth * dpr);
+  vfxCv.height = Math.round(innerHeight * dpr);
+  vfxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+resizeVfx();
+
+function kickVfx() {
+  if (vfxActive || reducedMotion) return;
+  vfxActive = true;
+  requestAnimationFrame(loopVfx);
+}
+function addRing(x, y, color, r0 = 8, r1 = 44, dur = 600, delay = 0, lw = 1.8) {
+  if (reducedMotion) return;
+  fxItems.push({ k: 'ring', x, y, color, r0, r1, dur, lw, t0: performance.now() + delay });
+  kickVfx();
+}
+function addSparks(x, y, color, count = 10, dist = 42, dur = 560) {
+  if (reducedMotion) return;
+  const now = performance.now();
+  for (let i = 0; i < count; i++) {
+    const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+    const d = dist * (0.55 + Math.random() * 0.55);
+    fxItems.push({ k: 'spark', x, y, dx: Math.cos(ang) * d, dy: Math.sin(ang) * d, color, sz: 2 + Math.random() * 2.2, dur: dur * (0.75 + Math.random() * 0.4), t0: now });
+  }
+  kickVfx();
+}
+function addPhoton(x1, y1, x2, y2, color, dur = 460, curve = -28) {
+  if (reducedMotion) return;
+  fxItems.push({ k: 'photon', x1, y1, cx: (x1 + x2) / 2, cy: (y1 + y2) / 2 + curve, x2, y2, color, dur, t0: performance.now() });
+  kickVfx();
+}
+
+function loopVfx(now) {
+  vfxCtx.clearRect(0, 0, innerWidth, innerHeight);
+  let alive = false;
+  for (let i = fxItems.length - 1; i >= 0; i--) {
+    const it = fxItems[i];
+    if (now < it.t0) { alive = true; continue; }
+    const p = (now - it.t0) / it.dur;
+    if (p >= 1) { fxItems.splice(i, 1); continue; }
+    alive = true;
+    const e = 1 - Math.pow(1 - p, 3);
+    if (it.k === 'ring') {
+      vfxCtx.save();
+      vfxCtx.globalAlpha = (1 - p) * 0.82;
+      vfxCtx.strokeStyle = it.color;
+      vfxCtx.lineWidth = it.lw * (1 - p * 0.5);
+      vfxCtx.beginPath();
+      vfxCtx.arc(it.x, it.y, it.r0 + (it.r1 - it.r0) * e, 0, Math.PI * 2);
+      vfxCtx.stroke();
+      vfxCtx.restore();
+    } else if (it.k === 'spark') {
+      const s = it.sz * (1 - p * 0.7);
+      vfxCtx.save();
+      vfxCtx.globalAlpha = 1 - p;
+      vfxCtx.fillStyle = it.color;
+      vfxCtx.translate(it.x + it.dx * e, it.y + it.dy * e);
+      vfxCtx.rotate(p * 3);
+      vfxCtx.fillRect(-s / 2, -s / 2, s, s);
+      vfxCtx.restore();
+    } else if (it.k === 'photon') {
+      const pt = t => { const u = 1 - t; return [u*u*it.x1 + 2*u*t*it.cx + t*t*it.x2, u*u*it.y1 + 2*u*t*it.cy + t*t*it.y2]; };
+      const [hx, hy] = pt(e), [tx, ty] = pt(Math.max(0, e - 0.16));
+      vfxCtx.save();
+      vfxCtx.strokeStyle = it.color;
+      vfxCtx.lineWidth = 2.6; vfxCtx.lineCap = 'round';
+      vfxCtx.globalAlpha = (1 - p * 0.3) * 0.9;
+      vfxCtx.beginPath(); vfxCtx.moveTo(tx, ty); vfxCtx.lineTo(hx, hy); vfxCtx.stroke();
+      vfxCtx.fillStyle = COL.ink;
+      vfxCtx.beginPath(); vfxCtx.arc(hx, hy, 3, 0, Math.PI * 2); vfxCtx.fill();
+      vfxCtx.restore();
+    }
+  }
+  if (alive) requestAnimationFrame(loopVfx);
+  else vfxActive = false;
+}
+
+const centerOf = el => { if (!el) return null; const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+
+function runStepVfx(st) {
+  if (reducedMotion || !st.fx || !st.fx.length) return;
+  const n = ST.s.length;
+  const activeTiles = ST.mode === 'expand' ? exTiles : ribTiles;
+
+  for (const f of st.fx) {
+    if (f === 'match') {
+      const p1 = st.lp != null && activeTiles[st.lp] ? centerOf(activeTiles[st.lp].firstChild) : null;
+      const p2 = st.rp != null && st.rp !== st.lp && activeTiles[st.rp] ? centerOf(activeTiles[st.rp].firstChild) : null;
+      if (p1) addRing(p1[0], p1[1], COL.ok, 10, 32, 480);
+      if (p2) { addRing(p2[0], p2[1], COL.ok, 10, 32, 480); if (p1) addPhoton(p1[0], p1[1], p2[0], p2[1], COL.ok, 380, -34); }
+    }
+    if (f === 'mismatch') {
+      [st.lp, st.rp].forEach(idx => {
+        if (idx != null && activeTiles[idx]) {
+          const box = activeTiles[idx].firstChild;
+          box.animate([{ translate: '0' }, { translate: '-4px' }, { translate: '4px' }, { translate: '-2px' }, { translate: '0' }], { duration: 260 });
+          const p = centerOf(box);
+          if (p) addSparks(p[0], p[1], COL.bad, 7, 26, 400);
+        }
+      });
+    }
+    if (f === 'lookup' && st.dep && st.cur) {
+      const p1 = centerOf(matCells[st.dep[0] * n + st.dep[1]]);
+      const p2 = centerOf(matCells[st.cur[0] * n + st.cur[1]]);
+      if (p1 && p2) {
+        addRing(p1[0], p1[1], COL.mir, 8, 30, 500);
+        addPhoton(p1[0], p1[1], p2[0], p2[1], COL.mir, 460, -22);
+        addRing(p2[0], p2[1], COL.mir, 6, 26, 460, 280);
+      }
+    }
+    if (f === 'echo' && st.echo) {
+      const p = centerOf(matCells[st.echo[0] * n + st.echo[1]]);
+      if (p) addRing(p[0], p[1], COL.i, 6, 30, 520, 0, 1.5);
+    }
+    if (f === 'center' && st.center != null && exNodes[st.center]) {
+      const p = centerOf(exNodes[st.center]);
+      if (p) addRing(p[0], p[1], COL.c, 6, 32, 520);
+    }
+    if (f === 'mirror' && st.man && st.man.mir != null && st.man.i != null) {
+      const p1 = centerOf(manPEls[st.man.mir]), p2 = centerOf(manPEls[st.man.i]);
+      if (p1 && p2) {
+        addRing(p1[0], p1[1], COL.mir, 6, 24, 460);
+        addPhoton(p1[0], p1[1], p2[0], p2[1], COL.mir, 460, -52);
+        addRing(p2[0], p2[1], COL.mir, 6, 26, 480, 280);
+      }
+    }
+    if (f === 'manMatch' && st.man?.cmpPair) {
+      st.man.cmpPair.forEach(idx => { const p = centerOf(manTEls[idx]); if (p) addRing(p[0], p[1], COL.ok, 6, 22, 400); });
+    }
+    if (f === 'manMis' && st.man?.cmpPair) {
+      st.man.cmpPair.forEach(idx => {
+        const el = manTEls[idx];
+        if (el) {
+          el.animate([{ translate: '0' }, { translate: '-3px' }, { translate: '3px' }, { translate: '0' }], { duration: 240 });
+          const p = centerOf(el); if (p) addSparks(p[0], p[1], COL.bad, 5, 18, 340);
+        }
+      });
+    }
+    if (f === 'best' || f === 'done') {
+      const [lo, hi] = st.best;
+      if (ST.mode === 'manacher' && st.man && manPEls[st.man.bestI]) {
+        const pm = centerOf(manPEls[st.man.bestI]);
+        if (pm) {
+          addRing(pm[0], pm[1], COL.best, 10, f === 'done' ? 68 : 48, 700, 0, 2);
+          addSparks(pm[0], pm[1], COL.best, f === 'done' ? 16 : 10, 50, 640);
+        }
+      } else {
+        for (let i = lo; i <= hi; i++) {
+          activeTiles[i]?.firstChild.animate(
+            [{ transform: 'translateY(0)' }, { transform: 'translateY(-7px)' }, { transform: 'translateY(0)' }],
+            { duration: 400, delay: (i - lo) * 42, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' }
+          );
+        }
+        const pm = centerOf(activeTiles[(lo + hi) >> 1]?.firstChild);
+        if (pm) {
+          addRing(pm[0], pm[1], COL.best, 12, f === 'done' ? 56 : 42, 680, 0, 2);
+          addSparks(pm[0], pm[1], COL.best, f === 'done' ? 16 : 10, 44, 620);
+        }
+        if ((ST.mode === 'brute' || ST.mode === 'dp') && st.cur) {
+          const mc = centerOf(matCells[st.cur[0] * n + st.cur[1]]);
+          if (mc) { addRing(mc[0], mc[1], COL.best, 10, 44, 650); addSparks(mc[0], mc[1], COL.best, 10, 38, 580); }
+        }
+      }
+    }
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   STAGE 1 & 2: SEAMLESS STRING RIBBON + MATRIX BOARD (Brute & DP)
+   ═══════════════════════════════════════════════════════════════════════════ */
+function buildRibbon() {
+  ribTiles.forEach(e => e.remove()); ribPtrs.forEach(e => e.remove());
+  ribTiles = []; ribPtrs = [];
+  const frag = document.createDocumentFragment();
+  [...ST.s].forEach((ch, i) => {
+    const el = document.createElement('div');
+    el.className = 's-tile';
+    el.innerHTML = `<div class="s-box">${esc(ch)}</div><span class="s-idx">${i}</span>`;
+    frag.appendChild(el); ribTiles.push(el);
+  });
+  for (let p = 0; p < 2; p++) {
+    const el = document.createElement('div');
+    el.className = 'ptr-pin' + (p === 1 ? ' right' : '');
+    el.innerHTML = `<i></i><span></span>`;
+    frag.appendChild(el); ribPtrs.push(el);
+  }
+  ribbonBand.appendChild(frag);
+}
+
+function layoutRibbon() {
+  const n = ST.s.length, W = ribbonBand.clientWidth, H = ribbonBand.clientHeight;
+  if (W <= 0 || H <= 0) return;
+  const slot = Math.min(64, (W - 40) / Math.max(n, 1));
+  const tw = clamp(slot - 8, 24, 50), th = clamp(tw * 1.02, 32, 50);
+  const fs = clamp(tw * 0.52, 14, 24);
+  const ox = (W - n * slot) / 2, top = Math.max(46, H - th - 32);
+  ribbonBand.style.setProperty('--tw', tw + 'px');
+  ribbonBand.style.setProperty('--th', th + 'px');
+  ribbonBand.style.setProperty('--tfs', fs + 'px');
+  ST.ribGeo = { slot, tw, th, ox, top, cx: i => ox + i * slot + slot / 2 };
+  ribTiles.forEach((el, i) => { el.style.left = (ox + i * slot + (slot - tw) / 2) + 'px'; el.style.top = top + 'px'; });
+  ribPtrs.forEach(p => { p.style.top = (top + th + 16) + 'px'; });
+}
+
+function renderRibbon(st) {
+  const G = ST.ribGeo; if (!G) return;
+  const n = ST.s.length;
+  const lastArc = st.arcs?.length ? st.arcs[st.arcs.length - 1] : null;
+  const showBest = ST.k > 0 || ST.mode === 'brute';
+
+  ribTiles.forEach((el, i) => {
+    let cls = 's-tile';
+    if (st.span) cls += (i >= st.span[0] && i <= st.span[1]) ? ' in-span' : ' dimmed';
+    if (st.inner && i >= st.inner[0] && i <= st.inner[1]) cls += ' in-inner';
+    if (lastArc && lastArc[2] !== 'base' && (i === lastArc[0] || i === lastArc[1])) cls += lastArc[2] === 'ok' ? ' cmp-ok' : ' cmp-bad';
+    if (showBest && i >= st.best[0] && i <= st.best[1]) cls += ' is-best';
+    if (el._c !== cls) { el.className = cls; el._c = cls; }
+  });
+
+  const pNames = ST.mode === 'dp' ? ['i', 'j'] : ['l', 'r'];
+  [[st.lp, 0], [st.rp, 1]].forEach(([pos, idx]) => {
+    const el = ribPtrs[idx];
+    if (pos == null) { el.style.opacity = '0'; return; }
+    el.style.opacity = '1';
+    el.classList.toggle('oob', pos < 0 || pos >= n);
+    let x = G.cx(pos);
+    if (st.lp != null && st.rp != null && st.lp === st.rp) x += idx ? 10 : -10;
+    el.style.left = x + 'px';
+    el.lastChild.textContent = pNames[idx];
+  });
+
+  const yBase = G.top - 5;
+  let svg = '';
+  (st.arcs || []).forEach((a, idx) => {
+    const [l, r, kind] = a, x1 = G.cx(l), x2 = G.cx(r);
+    const isNew = idx === st.arcs.length - 1 && ST.fwd;
+    if (l === r) {
+      svg += `<path class="arc-${kind}${isNew ? ' arc-draw' : ''}" style="--alen:42" d="M${x1 - 6},${yBase} C${x1 - 10},${yBase - 18} ${x1 + 10},${yBase - 18} ${x1 + 6},${yBase}"/>`;
+      return;
+    }
+    const h = Math.min(yBase - 8, 12 + (r - l) * G.slot * 0.24);
+    const alen = Math.round((x2 - x1) * 1.45 + h * 2);
+    svg += `<path class="arc-${kind}${isNew ? ' arc-draw' : ''}" style="--alen:${alen}" d="M${x1},${yBase} Q${(x1 + x2) / 2},${yBase - h * 2} ${x2},${yBase}"/>`;
+    if (kind === 'bad') {
+      const mx = (x1 + x2) / 2, my = yBase - h;
+      svg += `<path class="arc-bad" d="M${mx - 5},${my - 5} L${mx + 5},${my + 5} M${mx + 5},${my - 5} L${mx - 5},${my + 5}"/>`;
+    }
+  });
+  if (st.inner && st.inner[0] <= st.inner[1]) {
+    const [a, b] = st.inner, x1 = G.cx(a) - G.tw * 0.42, x2 = G.cx(b) + G.tw * 0.42, y = yBase - 8;
+    svg += `<path class="inner-br" d="M${x1},${y + 6} L${x1},${y} L${x2},${y} L${x2},${y + 6}"/>`;
+    svg += `<text class="inner-lbl" x="${(x1 + x2) / 2}" y="${y - 5}" text-anchor="middle">dp[${a}][${b}]</text>`;
+  }
+  ribbonSvg.innerHTML = svg;
+}
+
+function buildMatrix() {
+  $$('.m-cell, .m-ax', matrixBoard).forEach(e => e.remove());
+  matCells = {}; matColAx = []; matRowAx = [];
+  const n = ST.s.length, frag = document.createDocumentFragment();
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('div'); c.className = 'm-ax col';
+    c.innerHTML = `<b>${esc(ST.s[i])}</b><i>${i}</i>`; frag.appendChild(c); matColAx.push(c);
+    const r = document.createElement('div'); r.className = 'm-ax row';
+    r.innerHTML = `<b>${esc(ST.s[i])}</b><i>${i}</i>`; frag.appendChild(r); matRowAx.push(r);
+  }
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      const el = document.createElement('div'), unused = j < i;
+      el.className = 'm-cell' + (unused ? ' unused' : '');
+      el.dataset.i = i; el.dataset.j = j;
+      el.innerHTML = '<i class="m-sq"></i><b class="m-lb"></b>';
+      el._lb = el.lastChild;
+      if (!unused) {
+        el.addEventListener('mouseenter', () => onCellHover(i, j, el));
+        el.addEventListener('mouseleave', () => onCellHover(null));
+        el.addEventListener('click', () => { const k = ST.jump[i * n + j]; if (k != null) { pause(); go(k); } });
+      }
+      frag.appendChild(el); matCells[i * n + j] = el;
+    }
+  }
+  matrixBoard.insertBefore(frag, matrixSvg);
+}
+
+function layoutMatrix(stagger = false) {
+  const n = ST.s.length, W = matrixArena.clientWidth - 28, H = matrixArena.clientHeight - 36;
+  if (W <= 0 || H <= 0) return;
+  const isPyr = ST.mode === 'dp' && ST.dpView === 'pyr';
+  let cw, bw, bh, pos, colPos, rowPos, baseY = 0;
+  if (!isPyr) {
+    cw = Math.min(W / (n + 1.15), H / (n + 1.15), 66);
+    bw = bh = (n + 1) * cw;
+    pos = (i, j) => [(j + 1) * cw, (i + 1) * cw];
+    colPos = j => [(j + 1) * cw, 0];
+    rowPos = i => [0, (i + 1) * cw];
+  } else {
+    cw = Math.min(W / (n + 1.7), H / ((n - 1) / 2 + 2.2), 72);
+    baseY = (n - 1) * cw / 2 + cw * 1.08;
+    bw = n * cw; bh = baseY + cw;
+    pos = (i, j) => [((i + j) / 2) * cw, ((n - 1) - (j - i)) * cw / 2];
+    colPos = j => [j * cw, baseY];
+    rowPos = i => [(i / 2) * cw - cw * 1.05, ((n - 1) - i) * cw / 2];
+  }
+  matrixBoard.style.width = bw + 'px'; matrixBoard.style.height = bh + 'px';
+  matrixBoard.style.setProperty('--cw', cw + 'px');
+  matrixBoard.classList.toggle('pyr', isPyr);
+  matrixSvg.setAttribute('width', bw); matrixSvg.setAttribute('height', bh);
+  ST.matGeo = { cw, pos, colPos, rowPos, baseY, isPyr, n };
+
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      const el = matCells[i * n + j]; if (!el) continue;
+      if (j < i) {
+        el.style.display = ST.mode === 'dp' ? '' : 'none';
+        el.style.transform = `translate(${(j + 1) * cw}px,${(i + 1) * cw}px)`;
+        continue;
+      }
+      const [x, y] = pos(i, j);
+      el.style.transitionDelay = stagger ? ((isPyr ? (n - (j - i)) * 20 + i * 6 : (i + j) * 10) + 'ms') : '0ms';
+      el.style.transform = `translate(${x}px,${y}px)`;
+    }
+  }
+  matColAx.forEach((el, j) => {
+    const [x, y] = colPos(j);
+    el.style.transitionDelay = stagger ? (j * 18) + 'ms' : '0ms';
+    el.style.transform = `translate(${x}px,${y}px)`;
+  });
+  matRowAx.forEach((el, i) => {
+    const [x, y] = rowPos(i);
+    el.style.transform = `translate(${x}px,${y}px)`;
+    el.classList.toggle('len-ax', isPyr);
+    el.firstChild.textContent = isPyr ? ('L' + (i + 1)) : ST.s[i];
+    el.lastChild.textContent = isPyr ? '' : i;
+    el.classList.toggle('hide', isPyr && n > 9 && (i % 2 === 1));
+  });
+  if (stagger) setTimeout(() => {
+    Object.values(matCells).forEach(e => e.style.transitionDelay = '0ms');
+    matColAx.forEach(e => e.style.transitionDelay = '0ms');
+  }, 850);
+}
+
+function renderMatrix(st) {
+  const G = ST.matGeo; if (!G) return;
+  const n = ST.s.length;
+  const showBest = ST.k > 0 && (ST.mode !== 'dp' || ST.k >= 2);
+  const inLane = (l, i, j) => !l ? false : (l[0] === 'row' ? i === l[1] : (j - i + 1) === l[1]);
+
+  for (let i = 0; i < n; i++) {
+    for (let j = i; j < n; j++) {
+      const k = i * n + j, el = matCells[k], val = st.cells[k];
+      let cls = 'm-cell' + (val ? ' st-' + val : '');
+      if (st.lane) { if (inLane(st.lane, i, j)) cls += ' in-lane'; else if (!val || val === 'void') cls += ' dimmed'; }
+      if (st.cur && st.cur[0] === i && st.cur[1] === j) cls += ' is-cur';
+      if (st.dep && st.dep[0] === i && st.dep[1] === j) cls += ' is-dep';
+      if (st.echo && st.echo[0] === i && st.echo[1] === j) cls += ' is-echo';
+      if (showBest && st.best[0] === i && st.best[1] === j) cls += ' is-best';
+      if (el._c !== cls) { el.className = cls; el._c = cls; }
+
+      let lb = '';
+      if (cls.includes('is-best')) lb = '★';
+      else if (val === 'T' || val === 'pal') lb = ST.mode === 'dp' ? 'T' : String(j - i + 1);
+      else if (val === 'F' || val === 'np') lb = '·';
+      if (el._l !== lb) { el._lb.textContent = lb; el._l = lb; }
+    }
+  }
+
+  // Bind row i -> Amber, col j -> Coral!
+  matRowAx.forEach((el, i) => {
+    const on = G.isPyr
+      ? ((st.lane && st.lane[0] === 'len' && st.lane[1] === i + 1) || (st.cur && st.cur[1] - st.cur[0] === i))
+      : (st.cur && st.cur[0] === i);
+    el.classList.toggle('active-i', !!on);
+  });
+  matColAx.forEach((el, j) => {
+    const inside = st.span && j >= st.span[0] && j <= st.span[1];
+    const isJ = st.cur && st.cur[1] === j;
+    el.classList.toggle('in-span', !!inside);
+    el.classList.toggle('active-j', !!isJ);
+  });
+
+  const cc = (i, j) => { const [x, y] = G.pos(i, j); return [x + G.cw / 2, y + G.cw / 2]; };
+  let svg = '';
+  if (st.cur) {
+    const [i, j] = st.cur, [x, y] = cc(i, j), w = G.cw;
+    if (G.isPyr) {
+      svg += `<polygon class="cone" points="${x},${y} ${i * w + 4},${G.baseY + 2} ${j * w + w - 4},${G.baseY + 2}"/>`;
+    } else {
+      svg += `<line class="xh-i" x1="${x}" y1="${y}" x2="${w * 0.88}" y2="${y}"/>`;
+      svg += `<line class="xh-j" x1="${x}" y1="${y}" x2="${x}" y2="${w * 0.88}"/>`;
+      svg += `<line class="span-bar" x1="${(i + 1) * w + 4}" y1="${w - 2}" x2="${(j + 2) * w - 4}" y2="${w - 2}"/>`;
+    }
+  }
+  if (st.dep && st.cur) {
+    const [x1, y1] = cc(...st.dep), [x2, y2] = cc(...st.cur);
+    const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1, pad = G.cw * 0.28;
+    svg += `<path class="dep-arc" marker-end="url(#depArrow)" d="M${x1 + dx / d * pad},${y1 + dy / d * pad} L${x2 - dx / d * pad * 1.15},${y2 - dy / d * pad * 1.15}"/>`;
+  }
+  if (st.echo && st.cur && (st.echo[0] !== st.cur[0] || st.echo[1] !== st.cur[1])) {
+    const [x1, y1] = cc(...st.echo), [x2, y2] = cc(...st.cur);
+    svg += `<path class="echo-arc" marker-end="url(#echoArrow)" d="M${x1},${y1} Q${(x1 + x2) / 2 - 14},${(y1 + y2) / 2 - 14} ${x2},${y2}"/>`;
+  }
+  matrixSvgG.innerHTML = svg;
+
+  $('#matrixTag').textContent = ST.mode === 'dp'
+    ? (ST.dpView === 'pyr' ? 'SYMMETRY PYRAMID — ROWS = LENGTH, COLUMNS = CENTER' : '2D BOOLEAN TABLE dp[i][j] — HATCHED HALF UNUSED')
+    : 'CANDIDATE SPACE (i, j) — AMBER DASHES = REDUNDANT RE-CHECKS';
+
+  const tools = $('#matrixTools');
+  if (ST.mode === 'dp') {
+    if (tools.dataset.m !== 'dp') {
+      tools.dataset.m = 'dp';
+      tools.innerHTML = `<div class="seg-toggle" id="dpToggle">
+        <button data-v="table" class="${ST.dpView === 'table' ? 'on' : ''}">Table</button>
+        <button data-v="pyr" class="${ST.dpView === 'pyr' ? 'on' : ''}">Pyramid</button>
+      </div>`;
+      $$('#dpToggle button').forEach(b => b.onclick = () => {
+        ST.dpView = b.dataset.v;
+        $$('#dpToggle button').forEach(x => x.classList.toggle('on', x.dataset.v === ST.dpView));
+        layoutMatrix(true); renderMatrix(ST.steps[ST.k]);
+      });
+    }
+  } else {
+    tools.dataset.m = 'brute';
+    tools.innerHTML = '';
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   STAGE 3: UNIFIED EXPAND AROUND CENTER (Pixel-Aligned String + 2n-1 Centers!)
+   ═══════════════════════════════════════════════════════════════════════════ */
+function buildExpandUnified() {
+  exTiles.forEach(e => e.remove()); exPtrs.forEach(e => e.remove());
+  exNodes.forEach(e => e.remove()); exBars.forEach(e => e.remove());
+  exTiles = []; exPtrs = []; exNodes = []; exBars = [];
+  const n = ST.s.length, m = 2 * n - 1, frag = document.createDocumentFragment();
+
+  [...ST.s].forEach((ch, i) => {
+    const el = document.createElement('div');
+    el.className = 's-tile';
+    el.innerHTML = `<div class="s-box">${esc(ch)}</div><span class="s-idx">${i}</span>`;
+    el.addEventListener('click', openModal);
+    frag.appendChild(el); exTiles.push(el);
+  });
+  for (let p = 0; p < 2; p++) {
+    const el = document.createElement('div');
+    el.className = 'ptr-pin' + (p === 1 ? ' right' : '');
+    el.innerHTML = `<i></i><span>${p === 0 ? 'l' : 'r'}</span>`;
+    frag.appendChild(el); exPtrs.push(el);
+  }
+  for (let c = 0; c < m; c++) {
+    const isGap = !!(c & 1);
+    const node = document.createElement('div');
+    node.className = 'ex-node' + (isGap ? ' gap' : '');
+    node.textContent = isGap ? '' : ST.s[c >> 1];
+    node.title = `Jump to center c = ${c}`;
+    node.onclick = () => { const k = ST.steps.findIndex(s => s.center === c && s.type === 'center'); if (k >= 0) { pause(); go(k); } };
+    frag.appendChild(node); exNodes.push(node);
+
+    const col = document.createElement('div');
+    col.className = 'ex-bar-col';
+    col.innerHTML = `<span class="ex-bar-num">0</span><div class="ex-bar"></div><span class="ex-cidx">${c}</span>`;
+    frag.appendChild(col); exBars.push(col);
+  }
+  expandUnified.appendChild(frag);
+}
+
+function layoutExpandUnified() {
+  const n = ST.s.length, m = 2 * n - 1;
+  const W = expandUnified.clientWidth, H = expandUnified.clientHeight;
+  if (W <= 0 || H <= 0) return;
+
+  const slot = Math.min(84, (W - 64) / Math.max(n, 1));
+  const tw = clamp(slot * 0.68, 28, 54), th = clamp(tw * 1.02, 34, 54);
+  const fs = clamp(tw * 0.52, 15, 25);
+  const ox = (W - n * slot) / 2;
+  const cxChar = i => ox + i * slot + slot / 2;
+  const cxCenter = c => (cxChar(c >> 1) + cxChar((c >> 1) + (c & 1))) / 2;
+
+  const tileTop = Math.round(H * 0.24);
+  const nodeY = tileTop + th + 54;
+  const baseLineY = Math.round(H - 54);
+  const maxBarH = Math.max(70, baseLineY - nodeY - 52);
+  const barW = clamp(slot * 0.32, 10, 24);
+
+  expandUnified.style.setProperty('--tw', tw + 'px');
+  expandUnified.style.setProperty('--th', th + 'px');
+  expandUnified.style.setProperty('--tfs', fs + 'px');
+  expandUnified.style.setProperty('--bw', barW + 'px');
+
+  exTiles.forEach((el, i) => { el.style.left = (cxChar(i) - tw / 2) + 'px'; el.style.top = tileTop + 'px'; });
+  exPtrs.forEach(p => { p.style.top = (tileTop + th + 17) + 'px'; });
+  exNodes.forEach((nd, c) => { nd.style.left = cxCenter(c) + 'px'; nd.style.top = nodeY + 'px'; });
+  exBars.forEach((col, c) => {
+    col.style.left = cxCenter(c) + 'px';
+    col.style.top = (nodeY + 26) + 'px';
+    col.style.height = (baseLineY - nodeY - 6) + 'px';
+  });
+  ST.exGeo = { slot, tw, th, ox, tileTop, nodeY, baseLineY, maxBarH, cxChar, cxCenter };
+}
+
+function renderExpandUnified(st) {
+  const G = ST.exGeo; if (!G) return;
+  const n = ST.s.length;
+  const lastArc = st.arcs?.length ? st.arcs[st.arcs.length - 1] : null;
+  const lens = st.centerLens || [], done = st.centerDone || [];
+
+  exTiles.forEach((el, i) => {
+    let cls = 's-tile';
+    if (st.span) cls += (i >= st.span[0] && i <= st.span[1]) ? ' in-span' : ' dimmed';
+    if (lastArc && (i === lastArc[0] || i === lastArc[1])) cls += lastArc[2] === 'ok' ? ' cmp-ok' : ' cmp-bad';
+    if (ST.k > 0 && i >= st.best[0] && i <= st.best[1]) cls += ' is-best';
+    if (el._c !== cls) { el.className = cls; el._c = cls; }
+  });
+
+  [[st.lp, 0], [st.rp, 1]].forEach(([pos, idx]) => {
+    const el = exPtrs[idx];
+    if (pos == null) { el.style.opacity = '0'; return; }
+    el.style.opacity = '1';
+    el.classList.toggle('oob', pos < 0 || pos >= n);
+    let x = G.cxChar(pos);
+    if (st.lp === st.rp) x += idx ? 10 : -10;
+    el.style.left = x + 'px';
+  });
+
+  exNodes.forEach((nd, c) => {
+    const isGap = !!(c & 1), len = lens[c] || 0;
+    let cls = 'ex-node' + (isGap ? ' gap' : '');
+    if (done[c]) cls += ' done';
+    if (st.center === c) cls += ' cur';
+    if (ST.k > 0 && st.bestCenter === c && len > 0) cls += ' best-c';
+    nd.className = cls;
+  });
+
+  exBars.forEach((col, c) => {
+    const len = lens[c] || 0;
+    let cls = 'ex-bar-col';
+    if (done[c]) cls += ' done';
+    if (st.center === c) cls += ' cur';
+    if (ST.k > 0 && st.bestCenter === c && len > 0) cls += ' best-c';
+    col.className = cls;
+    col.querySelector('.ex-bar').style.height = (len > 0 ? Math.max(12, (len / n) * G.maxBarH) : 3) + 'px';
+    col.querySelector('.ex-bar-num').textContent = len;
+  });
+
+  // Unified SVG: overhead arcs + continuous violet mirror laser + baseline rule
+  let svg = `<line class="base-axis" x1="${G.ox - 10}" y1="${G.baseLineY - 2}" x2="${G.ox + n * G.slot + 10}" y2="${G.baseLineY - 2}"/>`;
+  if (st.span) {
+    const x1 = G.cxChar(st.span[0]) - G.tw / 2 - 4, x2 = G.cxChar(st.span[1]) + G.tw / 2 + 4;
+    svg += `<rect class="caliper" x="${x1}" y="${G.tileTop - 5}" width="${x2 - x1}" height="${G.th + 10}" rx="10"/>`;
+  }
+  if (st.center != null) {
+    const mx = G.cxCenter(st.center);
+    svg += `<line class="mirror-laser" x1="${mx}" y1="${Math.max(12, G.tileTop - 64)}" x2="${mx}" y2="${G.baseLineY - 2}"/>`;
+  }
+  const yBase = G.tileTop - 6;
+  (st.arcs || []).forEach((a, idx) => {
+    const [l, r, kind] = a, x1 = G.cxChar(l), x2 = G.cxChar(r);
+    const isNew = idx === st.arcs.length - 1 && ST.fwd;
+    if (l === r) {
+      svg += `<path class="arc-${kind}${isNew ? ' arc-draw' : ''}" style="--alen:42" d="M${x1 - 6},${yBase} C${x1 - 10},${yBase - 20} ${x1 + 10},${yBase - 20} ${x1 + 6},${yBase}"/>`;
+      return;
+    }
+    const h = Math.min(yBase - 14, 16 + (r - l) * G.slot * 0.25);
+    const alen = Math.round((x2 - x1) * 1.45 + h * 2);
+    svg += `<path class="arc-${kind}${isNew ? ' arc-draw' : ''}" style="--alen:${alen}" d="M${x1},${yBase} Q${(x1 + x2) / 2},${yBase - h * 2} ${x2},${yBase}"/>`;
+    if (kind === 'bad') {
+      const mx = (x1 + x2) / 2, my = yBase - h;
+      svg += `<path class="arc-bad" d="M${mx - 5},${my - 5} L${mx + 5},${my + 5} M${mx + 5},${my - 5} L${mx - 5},${my + 5}"/>`;
+    }
+  });
+  expandSvg.innerHTML = svg;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   STAGE 4: UNIFIED MANACHER STACK (s -> T[] -> P[] -> Pillars -> R)
+   ═══════════════════════════════════════════════════════════════════════════ */
+function buildManacher() {
+  const n = ST.s.length, m = 2 * n + 1;
+  const cols = `repeat(${m}, minmax(0, 1fr))`;
+  const sTr = $('#manSTrack'), tTr = $('#manTTrack'), iTr = $('#manIdxTrack'), pTr = $('#manPTrack'), pil = $('#manPillars');
+  sTr.style.gridTemplateColumns = tTr.style.gridTemplateColumns = iTr.style.gridTemplateColumns = pTr.style.gridTemplateColumns = pil.style.gridTemplateColumns = cols;
+  sTr.innerHTML = tTr.innerHTML = iTr.innerHTML = pTr.innerHTML = pil.innerHTML = '';
+  manSEls = []; manTEls = []; manIdxEls = []; manPEls = []; manBarEls = [];
+
+  for (let k = 0; k < m; k++) {
+    const isSent = !(k & 1);
+    const sc = document.createElement('div');
+    sc.className = 'ms-cell' + (isSent ? ' blank' : '');
+    sc.textContent = isSent ? '' : ST.s[k >> 1];
+    if (!isSent) sc.onclick = openModal;
+    sTr.appendChild(sc); manSEls.push(sc);
+
+    const tc = document.createElement('div');
+    tc.className = 'mt-cell' + (isSent ? ' sent' : '');
+    tc.textContent = isSent ? '#' : ST.s[k >> 1];
+    tTr.appendChild(tc); manTEls.push(tc);
+
+    const ic = document.createElement('div');
+    ic.className = 'mi-cell';
+    ic.textContent = (m > 21 && k % 2 === 1) ? '' : k;
+    iTr.appendChild(ic); manIdxEls.push(ic);
+
+    const pc = document.createElement('div');
+    pc.className = 'mp-cell';
+    pc.textContent = '·';
+    pc.onclick = () => { const idx = ST.steps.findIndex(s => s.man && s.man.i === k); if (idx >= 0) { pause(); go(idx); } };
+    pTr.appendChild(pc); manPEls.push(pc);
+
+    const pcol = document.createElement('div'); pcol.className = 'mp-pcol';
+    const bar = document.createElement('div'); bar.className = 'mp-bar';
+    pcol.appendChild(bar); pil.appendChild(pcol); manBarEls.push(bar);
+  }
+}
+
+function renderManacher(st) {
+  const M = st.man; if (!M) return;
+  const n = ST.s.length, m = M.T.length;
+  const [ca, cb] = M.cmpPair || [-1, -1];
+
+  // Top On-Stage Mirror Status HUD & Live Expand-Center Comparison
+  const stEl = $('#manMirStatus');
+  stEl.className = 'mir-status ' + (M.mirKind || 'fn');
+  $('#manMirStatusTxt').textContent = M.mirLabel || 'MANACHER';
+  $('#manVsM').textContent = st.cmp;
+  $('#manVsE').textContent = st.cmp + (M.skippedCmp || 0);
+  $('#manVsSaved').textContent = '+' + (M.skippedCmp || 0);
+
+  const ans = ST.s.slice(st.best[0], st.best[1] + 1);
+  $('#manBestCap').textContent = `best “${ans}” · len ${ans.length}`;
+  $('#manEnvCap').textContent = `Envelope [L..R] = [${M.L}..${M.R}] · C = ${M.C}`;
+  $('#manMirCap').textContent = M.mir != null ? `mir = 2(${M.C}) − ${M.i} = ${M.mir} · P[mir]=${M.P[M.mir]} vs R−i=${M.R - M.i}` : '';
+
+  for (let k = 0; k < m && k < manTEls.length; k++) {
+    const isSent = !(k & 1);
+    if (!isSent) {
+      const si = k >> 1;
+      let scls = 'ms-cell';
+      if (st.span && si >= st.span[0] && si <= st.span[1]) scls += ' in-span';
+      if (ST.k > 0 && si >= st.best[0] && si <= st.best[1]) scls += ' is-best';
+      manSEls[k].className = scls;
+    }
+
+    let tcls = 'mt-cell' + (isSent ? ' sent' : '');
+    if (k >= M.L && k <= M.R && M.R > 0) tcls += ' in-env';
+    if (M.safeSpan && k >= M.safeSpan[0] && k <= M.safeSpan[1]) tcls += ' in-safe';
+    if (M.spillSpan && k >= M.spillSpan[0] && k <= M.spillSpan[1]) tcls += ' spill-l';
+    if (k === M.C && M.R > 0) tcls += ' is-c';
+    if (k === M.R && M.R > 0) tcls += ' is-r';
+    if (k === M.mir) tcls += ' is-mir';
+    if (k === M.i) tcls += ' is-i';
+    if (k === ca || k === cb) tcls += M.cmpOk ? ' cmp-ok' : ' cmp-bad';
+    if (ST.k > 0 && k === M.bestI && M.P[M.bestI] > 0) tcls += ' is-best';
+    manTEls[k].className = tcls;
+
+    const ic = manIdxEls[k];
+    const isC = k === M.C && M.R > 0;
+    ic.className = 'mi-cell' + (k === M.i ? ' hi-i' : (isC ? ' hi-c' : (k === M.mir ? ' hi-mir' : '')));
+    ic.textContent = isC ? `C=${k}` : (k === M.i ? `i=${k}` : (k === M.mir ? `m=${k}` : ((m > 21 && k % 2 === 1) ? '' : String(k))));
+
+    const pc = manPEls[k];
+    pc.textContent = M.settled[k] || k === M.i ? M.P[k] : '·';
+    let pcls = 'mp-cell';
+    if (M.settled[k]) pcls += ' set';
+    if (k === M.mir) pcls += ' is-mir';
+    if (k === M.i) pcls += ' is-i';
+    if (ST.k > 0 && k === M.bestI && M.P[M.bestI] > 0) pcls += ' is-best';
+    pc.className = pcls;
+
+    const bar = manBarEls[k];
+    bar.style.height = (M.P[k] > 0 ? Math.max(8, (M.P[k] / n) * 74) : 2) + 'px';
+    let bcls = 'mp-bar';
+    if (M.settled[k]) bcls += ' set';
+    if (k === M.mir) bcls += ' is-mir';
+    if (k === M.i) bcls += ' is-i';
+    if (ST.k > 0 && k === M.bestI && M.P[M.bestI] > 0) bcls += ' is-best';
+    bar.className = bcls;
+  }
+
+  // On-stage color-coded KaTeX micro-explanation
+  const co = $('#manCallout');
+  co.className = 'man-callout ' + (M.mirKind || 'fn');
+  co.innerHTML = renderTex(M.callout || '');
+
+  $('#manRFill').style.width = `${(M.R / (m - 1)) * 100}%`;
+  $('#manRVal').textContent = `${M.R} / ${m - 1}`;
+  requestAnimationFrame(() => drawManSvg(M));
+}
+
+function drawManSvg(M) {
+  const box = $('#manGridBox'), br = box.getBoundingClientRect();
+  if (br.width <= 0) return;
+  const rel = el => { const r = el.getBoundingClientRect(); return { x: r.left - br.left, y: r.top - br.top, w: r.width, h: r.height, cx: r.left - br.left + r.width / 2 }; };
+  let svg = '';
+
+  // Subtle vertical mapping drops from original s[k] straight down into T[2k+1]
+  for (let k = 1; k < M.T.length && k < manTEls.length; k += 2) {
+    if (manSEls[k] && manTEls[k]) {
+      const rs = rel(manSEls[k]), rt = rel(manTEls[k]);
+      svg += `<line class="map-drop" x1="${rs.cx}" y1="${rs.y + rs.h + 2}" x2="${rt.cx}" y2="${rt.y - 4}"/>`;
+    }
+  }
+
+  // Active envelope [L..R] around T[] with crisp L wall, C axis, and Coral R Barrier Wall!
+  if (M.R > M.L && manTEls[M.L] && manTEls[M.R]) {
+    const rL = rel(manTEls[M.L]), rR = rel(manTEls[M.R]), rC = rel(manTEls[M.C]);
+    svg += `<rect class="env-rect" x="${rL.x - 3}" y="${rL.y - 4}" width="${(rR.x + rR.w) - rL.x + 6}" height="${rL.h + 8}" rx="8"/>`;
+    svg += `<line class="wall-l" x1="${rL.x - 3}" y1="${rL.y - 10}" x2="${rL.x - 3}" y2="${rL.y + rL.h + 10}"/>`;
+    svg += `<text x="${rL.x - 3}" y="${rL.y - 14}" text-anchor="middle" fill="${COL.c}">L=${M.L}</text>`;
+    svg += `<line class="env-c" x1="${rC.cx}" y1="${rC.y - 6}" x2="${rC.cx}" y2="${rC.y + rC.h + 6}"/>`;
+    svg += `<line class="wall-r" x1="${rR.x + rR.w + 3}" y1="${rR.y - 10}" x2="${rR.x + rR.w + 3}" y2="${rR.y + rR.h + 10}"/>`;
+    svg += `<text x="${rR.x + rR.w + 3}" y="${rR.y - 14}" text-anchor="middle" fill="${COL.j}">R=${M.R}</text>`;
+  }
+
+  // Mirror jump arc in dedicated canopy above T[]
+  if (M.mir != null && M.i != null && manTEls[M.mir] && manTEls[M.i]) {
+    const p1 = rel(manTEls[M.mir]), p2 = rel(manTEls[M.i]), y = p1.y - 8;
+    const h = Math.min(54, 24 + Math.abs(M.i - M.mir) * 4.2);
+    const mlen = Math.round(Math.abs(p2.cx - p1.cx) * 1.45 + h * 2);
+    const arcLbl = M.phase === 'reflect' ? `reflect mir=${M.mir}` : (M.mirKind === 'cutoff' ? 'clamped at R!' : 'mirror copy');
+    svg += `<path class="mir-arc" style="--mlen:${mlen}" marker-end="url(#mirArrow)" d="M${p1.cx},${y} Q${(p1.cx + p2.cx) / 2},${y - h * 1.55} ${p2.cx},${y}"/>`;
+    svg += `<text x="${(p1.cx + p2.cx) / 2}" y="${y - h * 0.8 - 6}" text-anchor="middle" fill="${M.mirKind === 'cutoff' ? COL.bad : COL.mir}">${arcLbl}</text>`;
+  }
+
+  // Right-wall distance caliper R - i between i and R
+  if (M.showDist && M.i != null && M.R > M.i && manTEls[M.i] && manTEls[M.R]) {
+    const pI = rel(manTEls[M.i]), pR = rel(manTEls[M.R]);
+    const y = pI.y - 30;
+    const x1 = pI.cx, x2 = pR.x + pR.w + 2;
+    svg += `<line class="dist-line" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/>`;
+    svg += `<line class="dist-line" x1="${x1}" y1="${y - 3}" x2="${x1}" y2="${y + 3}"/>`;
+    svg += `<text x="${(x1 + x2) / 2}" y="${y - 5}" text-anchor="middle" fill="${COL.j}">R−i=${M.R - M.i}</text>`;
+  }
+
+  // Span brackets cleanly inside the dedicated 22px lane below T[] index row!
+  if (M.twinSpan && manTEls[M.twinSpan[0]] && manTEls[M.twinSpan[1]]) {
+    const [a, b] = M.twinSpan;
+    const rA = rel(manTEls[a]), rB = rel(manTEls[b]);
+    const laneY = rA.y + rA.h + 26;
+    if (M.spillSpan && manTEls[M.L]) {
+      const rL = rel(manTEls[M.L]);
+      // Left spilled portion past wall L in coral dashed
+      svg += `<path class="spill-span" d="M${rA.x + 2},${laneY - 4} L${rA.x + 2},${laneY} L${rL.x - 3},${laneY}"/>`;
+      // Valid inside-envelope portion of twin in cobalt
+      svg += `<path class="twin-span" d="M${rL.x - 3},${laneY} L${rB.x + rB.w - 2},${laneY} L${rB.x + rB.w - 2},${laneY - 4}"/>`;
+      svg += `<text x="${(rA.x + rL.x) / 2}" y="${laneY + 11}" text-anchor="middle" fill="${COL.bad}">past L!</text>`;
+    } else {
+      svg += `<path class="twin-span" d="M${rA.x + 2},${laneY - 4} L${rA.x + 2},${laneY} L${rB.x + rB.w - 2},${laneY} L${rB.x + rB.w - 2},${laneY - 4}"/>`;
+      svg += `<text x="${(rA.x + rB.x + rB.w) / 2}" y="${laneY + 11}" text-anchor="middle" fill="${COL.mir}">twin span (${M.P[M.mir]})</text>`;
+    }
+  }
+  if (M.safeSpan && M.phase === 'inherit' && manTEls[M.safeSpan[0]] && manTEls[M.safeSpan[1]]) {
+    const [a, b] = M.safeSpan;
+    const rA = rel(manTEls[a]), rB = rel(manTEls[b]);
+    const laneY = rA.y + rA.h + 26;
+    svg += `<path class="safe-span" d="M${rA.x + 2},${laneY - 4} L${rA.x + 2},${laneY} L${rB.x + rB.w - 2},${laneY} L${rB.x + rB.w - 2},${laneY - 4}"/>`;
+    svg += `<text x="${(rA.x + rB.x + rB.w) / 2}" y="${laneY + 11}" text-anchor="middle" fill="${COL.fn}">safe (${M.P[M.i]})</text>`;
+  }
+
+  // Outward comparison arc
+  if (M.cmpPair && manTEls[M.cmpPair[0]] && manTEls[M.cmpPair[1]]) {
+    const [a, b] = M.cmpPair, p1 = rel(manTEls[a]), p2 = rel(manTEls[b]), y = p1.y - 6;
+    const h = Math.min(46, 16 + (b - a) * 2.5);
+    svg += `<path class="${M.cmpOk ? 'mc-ok' : 'mc-bad'}" d="M${p1.cx},${y} Q${(p1.cx + p2.cx) / 2},${y - h * 1.55} ${p2.cx},${y}"/>`;
+  }
+  $('#manSvgG').innerHTML = svg;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   RIGHT EDITORIAL STUDY COLUMN RENDERER (Multi-Line Color-Coded KaTeX!)
+   ═══════════════════════════════════════════════════════════════════════════ */
+function buildModeStatic() {
+  const m = MODES[ST.mode];
+  $('#symLegend').innerHTML = m.legend.map(([k, txt]) => `<span><i style="background:${COL[k]}"></i>${esc(txt)}</span>`).join('');
+  $('#mExLbl').textContent = m.extraLabel;
+  $('#mSp').textContent = m.spacePlain;
+  $('#cxTime').innerHTML = renderTex(m.time);
+  $('#cxSpace').innerHTML = renderTex(m.space);
+  $('#ideaProse').innerHTML = renderTex(m.idea);
+  $('#regTag').textContent = m.spacePlain;
+
+  $('#codeBox').innerHTML = m.code.map((line, idx) => {
+    let cm = '', body = line;
+    const ci = line.indexOf('#');
+    if (ci >= 0) { cm = line.slice(ci); body = line.slice(0, ci); }
+    const hi = esc(body)
+      .replace(/\b(def|for|in|range|while|and|or|if|return|True|False|min|len|argmax)\b/g, '<span class="kw">$1</span>')
+      .replace(/\b(\d+)\b/g, '<span class="nu">$1</span>')
+      + (cm ? `<span class="cm">${esc(cm)}</span>` : '');
+    return `<div class="c-line" data-l="${idx + 1}"><span class="ln">${idx + 1}</span><span class="src">${hi}</span><span class="hit"></span></div>`;
+  }).join('');
+
+  buildBenchmark();
+}
+
+function buildBenchmark() {
+  const s = ST.s, n = s.length;
+  $('#benchN').textContent = `n = ${n}`;
+  const runs = ['brute', 'dp', 'expand', 'manacher'].map(m => {
+    const steps = GENERATORS[m](s), last = steps[steps.length - 1];
+    const words = m === 'dp' ? n * n + 4 : (m === 'manacher' ? 4 * n + 6 : (m === 'brute' ? 5 : 4));
+    return { m, cmp: last.cmp, words };
+  });
+  const maxC = Math.max(...runs.map(r => r.cmp), 1);
+  $('#benchList').innerHTML = runs.map(r => `
+    <button class="bench-row${r.m === ST.mode ? ' cur' : ''}" data-bm="${r.m}">
+      <span class="bn">${MODES[r.m].name}</span>
+      <span class="bv">${r.cmp} cmp · ${r.words} words</span>
+      <div class="btr"><div class="bfi" style="width:${Math.max(4, (r.cmp / maxC) * 100)}%"></div></div>
+    </button>
+  `).join('');
+  $$('.bench-row').forEach(b => b.onclick = () => setMode(b.dataset.bm));
+}
+
+function fitFormula(el) {
+  const k = el?.querySelector('.katex');
+  if (!k) return;
+  let em = 1.04;
+  k.style.fontSize = em + 'em';
+  while (em > 0.72 && el.scrollWidth > el.clientWidth + 1) {
+    em -= 0.04;
+    k.style.fontSize = em.toFixed(2) + 'em';
+  }
+}
+
+let prevRegs = {};
+function renderStudy(st) {
+  // Explain Tab
+  $('#stNo').textContent = String(ST.k + 1).padStart(3, '0');
+  $('#stOf').textContent = `/ ${String(ST.steps.length).padStart(3, '0')}`;
+  const pill = $('#stPill');
+  pill.textContent = st.pill || 'STEP';
+  pill.className = 'step-pill' + (st.pillCls ? ' ' + st.pillCls : '');
+  $('#stTitle').textContent = st.title;
+
+  const fHtml = renderTex(st.formula || '');
+  const fPlate = $('#formulaPlate');
+  fPlate.innerHTML = fHtml;
+  fPlate.className = 'formula-plate' + (st.pillCls ? ' ' + st.pillCls : '');
+  const cfMirror = $('#codeFormulaMirror');
+  cfMirror.innerHTML = fHtml;
+  cfMirror.className = fPlate.className;
+  requestAnimationFrame(() => { fitFormula(fPlate); fitFormula(cfMirror); });
+
+  const prose = $('#stProse');
+  prose.innerHTML = renderTex(st.prose || '');
+  prose.classList.remove('swap'); void prose.offsetWidth; prose.classList.add('swap');
+
+  const ans = ST.s.slice(st.best[0], st.best[1] + 1);
+  $('#bestVal').textContent = `“${ans}”`;
+  $('#bestMeta').textContent = `len ${ans.length} · [${st.best[0]}..${st.best[1]}]`;
+  $('#mCmp').textContent = st.cmp;
+  $('#mEx').textContent = st.extra;
+  $('#btnCodeJump').textContent = `Inspect executing line ${st.line} →`;
+
+  // Code Tab
+  $('#codeLineLbl').textContent = `line ${st.line}`;
+  $$('.c-line').forEach(el => {
+    const l = +el.dataset.l;
+    el.classList.toggle('hot', l === st.line);
+    el.lastChild.textContent = st.hits[l] ? '×' + st.hits[l] : '';
+  });
+
+  // Memory & Structure Tab
+  const grid = $('#regGrid'), entries = Object.entries(st.vars || {});
+  if (grid.dataset.m !== ST.mode) {
+    grid.dataset.m = ST.mode; prevRegs = {};
+    grid.innerHTML = entries.map(([k]) => `<div class="reg-cell" data-rk="${esc(k)}"><span>${esc(k)}</span><b>–</b></div>`).join('');
+  }
+  entries.forEach(([k, v]) => {
+    const c = grid.querySelector(`[data-rk="${k}"]`); if (!c) return;
+    const sv = String(v);
+    if (prevRegs[k] !== sv) {
+      c.lastChild.textContent = sv;
+      if (ST.fwd) { c.classList.remove('changed'); void c.offsetWidth; c.classList.add('changed'); }
+      prevRegs[k] = sv;
+    }
+  });
+
+  const n = ST.s.length, hp = $('#heapPanel');
+  if (ST.mode === 'dp') {
+    const alloc = st.dpAlloc || 0;
+    $('#heapTag').textContent = alloc ? `${n * n} cells (${n * (n - 1) / 2} unused)` : '0 cells';
+    if (hp.dataset.k !== 'dp-' + n) {
+      hp.dataset.k = 'dp-' + n;
+      hp.innerHTML = `<div style="font-size:12px;color:var(--ink-2)">2D Table <code>dp[${n}][${n}]</code></div>
+        <div class="mini-dp" id="miniDp" style="grid-template-columns:repeat(${n},1fr)">${'<i></i>'.repeat(n * n)}</div>`;
+    }
+    const kids = $('#miniDp').children;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      let c = !alloc ? '' : (j < i ? 'x' : (st.cells[i * n + j] === 'T' ? 'T' : (st.cells[i * n + j] === 'F' ? 'F' : '')));
+      if (st.cur && st.cur[0] === i && st.cur[1] === j) c = 'cur';
+      if (kids[i * n + j].className !== c) kids[i * n + j].className = c;
+    }
+  } else if (ST.mode === 'manacher') {
+    const m = 2 * n + 1;
+    $('#heapTag').textContent = `2 × ${m} linear cells`;
+    if (hp.dataset.k !== 'man-' + n) {
+      hp.dataset.k = 'man-' + n;
+      hp.innerHTML = `<div style="font-size:12px;color:var(--ink-2)">Linear Arrays <code>T[${m}]</code> &amp; <code>P[${m}]</code></div>
+        <div class="mini-lin" id="miniMan">${'<i></i>'.repeat(m)}</div>`;
+    }
+    const kids = $('#miniMan').children, M = st.man;
+    for (let k = 0; k < m && k < kids.length; k++) {
+      let c = M && M.settled[k] ? 'set' : '';
+      if (M && M.i === k) c = 'cur';
+      if (kids[k].className !== c) kids[k].className = c;
+    }
+  } else {
+    $('#heapTag').textContent = '0 heap bytes';
+    if (hp.dataset.k !== 'z-' + ST.mode) {
+      hp.dataset.k = 'z-' + ST.mode;
+      hp.innerHTML = `<div class="zero-heap"><strong>Zero heap.</strong><p>${
+        ST.mode === 'expand' ? 'All 2n − 1 centers run strictly in-place with 4 integer registers.' : 'No auxiliary table — space stays O(1), trading away time to repeated scans.'
+      }</p></div>`;
+    }
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   TIMELINE SCRUBBER, TRANSPORT & MASTER RENDER
+   ═══════════════════════════════════════════════════════════════════════════ */
+const scrubWrap = $('#scrubWrap'), scrubCv = $('#scrubCv');
+const TICKS = {
+  best: [20, COL.best], done: [22, COL.best], pal: [11, COL.ok], true: [11, COL.ok],
+  expand: [10, COL.ok], match: [9, COL.ok], reflect: [13, COL.mir], mirror: [16, COL.mir], lookup: [14, COL.mir],
+  env: [14, COL.c], alloc: [13, COL.mir], len: [12, COL.mir], center: [12, COL.c],
+  mismatch: [8, COL.bad], false: [8, COL.bad], edge: [7, COL.faint], pick: [5, COL.faint], stop: [6, COL.faint]
+};
+const scrubX = k => 10 + (ST.steps.length > 1 ? k / (ST.steps.length - 1) : 0) * Math.max(1, scrubWrap.clientWidth - 20);
+
+function renderScrubber() {
+  const W = scrubWrap.clientWidth, H = scrubWrap.clientHeight;
+  if (W <= 0 || H <= 0) return;
+  const dpr = devicePixelRatio || 1;
+  if (scrubCv.width !== Math.round(W * dpr) || scrubCv.height !== Math.round(H * dpr)) {
+    scrubCv.width = Math.round(W * dpr); scrubCv.height = Math.round(H * dpr);
+  }
+  const ctx = scrubCv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  const by = H - 7;
+  ctx.fillStyle = COL.line; ctx.fillRect(10, by, W - 20, 1.5);
+  ST.steps.forEach((s, idx) => {
+    const [th, col] = TICKS[s.type] || [5, COL.faint];
+    ctx.globalAlpha = idx <= ST.k ? 0.95 : 0.24;
+    ctx.fillStyle = col;
+    ctx.fillRect(Math.round(scrubX(idx)), by - th, idx === ST.k ? 2.5 : 1.3, th);
+  });
+  ctx.globalAlpha = 1;
+  $('#scrubHead').style.left = scrubX(ST.k) + 'px';
+  $('#cntCur').textContent = String(ST.k + 1).padStart(2, '0');
+  $('#cntTot').textContent = String(ST.steps.length).padStart(2, '0');
+  $('#playIcon').innerHTML = ST.playing
+    ? '<path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/>'
+    : '<path d="M7 4.5l12 7.5-12 7.5V4.5z"/>';
+}
+
+let sDrag = false;
+const sIdx = e => { const r = scrubWrap.getBoundingClientRect(); return clamp(Math.round(((e.clientX - r.left - 10) / Math.max(1, r.width - 20)) * (ST.steps.length - 1)), 0, ST.steps.length - 1); };
+scrubWrap.addEventListener('pointerdown', e => { sDrag = true; scrubWrap.setPointerCapture(e.pointerId); pause(); go(sIdx(e)); });
+scrubWrap.addEventListener('pointermove', e => {
+  const k = sIdx(e); if (sDrag && k !== ST.k) go(k);
+  const tip = $('#scrubTip'); tip.style.display = 'block'; tip.style.left = scrubX(k) + 'px';
+  tip.innerHTML = `<em>${String(k + 1).padStart(2, '0')}</em>${esc(ST.steps[k].title)}`;
+});
+scrubWrap.addEventListener('pointerup', () => sDrag = false);
+scrubWrap.addEventListener('pointerleave', () => $('#scrubTip').style.display = 'none');
+
+function renderAll() {
+  const st = ST.steps[ST.k]; if (!st) return;
+  if (ST.mode === 'brute' || ST.mode === 'dp') { renderRibbon(st); renderMatrix(st); }
+  else if (ST.mode === 'expand') renderExpandUnified(st);
+  else if (ST.mode === 'manacher') renderManacher(st);
+  renderStudy(st);
+  renderScrubber();
+}
+
+function go(k) {
+  const prev = ST.k;
+  ST.k = clamp(k, 0, ST.steps.length - 1);
+  ST.fwd = ST.k === prev + 1;
+  renderAll();
+  if (ST.fwd) runStepVfx(ST.steps[ST.k]);
+}
+
+const SPEEDS = [0.5, 1, 2, 4];
+function stepDelay() {
+  const st = ST.steps[ST.k];
+  let ms = 840 / ST.speed;
+  if (st?.type === 'best') ms *= 1.85;
+  else if (st && ['lookup', 'reflect', 'mirror', 'len', 'alloc', 'base'].includes(st.type)) ms *= 1.38;
+  return ms;
+}
+function playTick() {
+  clearTimeout(ST.timer);
+  if (!ST.playing) return;
+  if (ST.k >= ST.steps.length - 1) { pause(); return; }
+  go(ST.k + 1);
+  ST.timer = setTimeout(playTick, stepDelay());
+}
+function play() { if (ST.k >= ST.steps.length - 1) go(0); ST.playing = true; renderScrubber(); ST.timer = setTimeout(playTick, 180); }
+function pause() { ST.playing = false; clearTimeout(ST.timer); if (ST.steps.length) renderScrubber(); }
+function togglePlay() { ST.playing ? pause() : play(); }
+function setSpeed(sp) { ST.speed = sp; $('#btnSpd').textContent = (sp === 0.5 ? '½' : sp) + '×'; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MODE SWITCH, STUDY COLUMN TOGGLE, INPUT STUDIO & RANDOMIZER
+   ═══════════════════════════════════════════════════════════════════════════ */
+function placeModeSlider() {
+  const a = $(`.mode-btn[data-mode="${ST.mode}"]`), sl = $('#modeSlider');
+  if (!a || !sl) return;
+  sl.style.left = a.offsetLeft + 'px'; sl.style.width = a.offsetWidth + 'px';
+}
+
+function relayoutStage() {
+  placeModeSlider();
+  layoutRibbon();
+  layoutMatrix(false);
+  layoutExpandUnified();
+  if (ST.steps.length) renderAll();
+}
+
+function regenerate() {
+  pause();
+  ST.steps = GENERATORS[ST.mode](ST.s);
+  ST.k = 0; ST.fwd = false; ST.jump = {};
+  const n = ST.s.length;
+  ST.steps.forEach((st, idx) => {
+    if (st.cur && st.type !== 'done') { const k = st.cur[0] * n + st.cur[1]; if (ST.jump[k] == null) ST.jump[k] = idx; }
+  });
+  Object.values(matCells).forEach(e => { e._c = null; e._l = null; });
+  ribTiles.forEach(e => e._c = null); exTiles.forEach(e => e._c = null);
+  $('#matrixTools').dataset.m = ''; $('#regGrid').dataset.m = ''; $('#heapPanel').dataset.k = '';
+  buildModeStatic();
+  renderAll();
+}
+
+function setMode(mode) {
+  if (!MODES[mode]) return;
+  ST.mode = mode;
+  ST.steps = []; ST.k = 0;
+  $$('.mode-btn').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  $('#stageMatrix').classList.toggle('on', mode === 'brute' || mode === 'dp');
+  $('#stageExpand').classList.toggle('on', mode === 'expand');
+  $('#stageManacher').classList.toggle('on', mode === 'manacher');
+  requestAnimationFrame(() => { regenerate(); relayoutStage(); });
+}
+
+function setInput(str, doScramble = false) {
+  ST.s = str;
+  ST.steps = []; ST.k = 0;
+  buildRibbon(); buildMatrix(); buildExpandUnified(); buildManacher();
+  requestAnimationFrame(() => {
+    regenerate(); relayoutStage();
+    if (doScramble && !reducedMotion) scrambleTiles();
+  });
+}
+
+function scrambleTiles() {
+  const al = 'abcdefghijklmnopqrstuvwxyz', list = ST.mode === 'expand' ? exTiles : ribTiles;
+  list.forEach((t, i) => {
+    const b = t.firstChild, fin = b.textContent; let k = 0;
+    const iv = setInterval(() => { k++; b.textContent = al[Math.floor(Math.random() * 26)]; if (k > 4 + i * 1.3) { clearInterval(iv); b.textContent = fin; } }, 35);
+  });
+}
+
+function setStudyTab(tab, forceOpen = true) {
+  ST.tab = tab;
+  if (forceOpen) { ST.studyOpen = true; studio.classList.remove('study-closed'); }
+  $$('.s-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $$('.spane').forEach(p => p.classList.toggle('on', p.dataset.sp === tab));
+  setTimeout(relayoutStage, 140);
+  setTimeout(relayoutStage, 440);
+}
+
+function toggleStudy(open) {
+  ST.studyOpen = open != null ? open : !ST.studyOpen;
+  studio.classList.toggle('study-closed', !ST.studyOpen);
+  requestAnimationFrame(placeModeSlider);
+  setTimeout(relayoutStage, 180);
+  setTimeout(relayoutStage, 450);
+}
+
+function onCellHover(i, j, el) {
+  ribTiles.forEach(t => t.classList.remove('hov'));
+  if (i == null) { hoverTip.classList.remove('on'); return; }
+  const n = ST.s.length, sub = ST.s.slice(i, j + 1), s = ST.steps[ST.k]?.cells[i * n + j] || '';
+  for (let k = i; k <= j; k++) ribTiles[k]?.classList.add('hov');
+  const txt = { T: 'dp = True', F: 'dp = False', pal: 'palindrome', np: 'not palindrome', void: 'undecided', '': 'not visited' }[s] || '';
+  const r = el.getBoundingClientRect();
+  hoverTip.innerHTML = `s[${i}..${j}] <em>“${esc(sub)}”</em><br><span>${txt}${ST.jump[i * n + j] != null ? ' · click to jump' : ''}</span>`;
+  hoverTip.style.left = (r.left + r.width / 2) + 'px'; hoverTip.style.top = r.top + 'px';
+  hoverTip.classList.add('on');
+}
+
+/* Input Studio */
+const inputModal = $('#inputModal'), customIn = $('#customIn');
+function randomString(len, alphaSize) {
+  const al = 'abcdef'.slice(0, alphaSize), pick = () => al[Math.floor(Math.random() * alphaSize)];
+  const arr = Array.from({ length: len }, pick);
+  const pl = Math.min(len, 3 + Math.floor(Math.random() * Math.min(5, Math.max(1, len - 2))));
+  const half = Array.from({ length: Math.ceil(pl / 2) }, pick);
+  const pal = half.concat(half.slice(0, Math.floor(pl / 2)).reverse());
+  const pos = Math.floor(Math.random() * (len - pl + 1));
+  pal.forEach((ch, idx) => arr[pos + idx] = ch);
+  return arr.join('');
+}
+
+function validateInput() {
+  const v = customIn.value, ok = /^[A-Za-z0-9]{1,16}$/.test(v);
+  let mir = '';
+  if (!v) mir = '<span class="ph">type string…</span>';
+  else {
+    const b = ok ? solveFast(v) : null;
+    mir = [...v].map((ch, idx) => {
+      const bad = !/[A-Za-z0-9]/.test(ch) || idx >= MAX_LEN;
+      return `<span class="${bad ? 'bad-ch' : (b && idx >= b[0] && idx <= b[1] ? 'pal-ch' : '')}">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`;
+    }).join('');
+  }
+  $('#customMirror').innerHTML = mir;
+  if (!v) { $('#inMeta').textContent = '1–16 alphanumeric characters'; $('#inAns').textContent = ''; }
+  else if (!ok) { $('#inMeta').innerHTML = `<span class="err">${v.length > MAX_LEN ? `Max ${MAX_LEN} chars` : 'Letters & digits only'}</span>`; $('#inAns').textContent = ''; }
+  else {
+    const b = solveFast(v);
+    $('#inMeta').textContent = `length ${v.length} · ${v.length * (v.length + 1) / 2} substrings`;
+    $('#inAns').innerHTML = `longest: <span class="ans">“${esc(v.slice(b[0], b[1] + 1))}”</span> (len ${b[1] - b[0] + 1})`;
+  }
+  $('#btnApply').disabled = !ok;
+  return ok;
+}
+
+function buildPresets() {
+  $('#presetGrid').innerHTML = PRESETS.map(p => {
+    const b = solveFast(p.s);
+    const fmt = esc(p.s.slice(0, b[0])) + `<u>${esc(p.s.slice(b[0], b[1] + 1))}</u>` + esc(p.s.slice(b[1] + 1));
+    return `<button class="preset-btn${p.s === ST.s ? ' active' : ''}" data-ps="${p.s}"><span class="ps">${fmt}</span><span class="pn">${p.note}</span></button>`;
+  }).join('');
+  $$('.preset-btn').forEach(b => b.onclick = () => { closeModal(); setInput(b.dataset.ps, true); });
+}
+
+function openModal() {
+  pause(); customIn.value = ST.s; buildPresets(); validateInput();
+  inputModal.classList.add('open');
+  setTimeout(() => { customIn.focus(); customIn.select(); }, 80);
+}
+function closeModal() { inputModal.classList.remove('open'); customIn.blur(); }
+function quickRandomize() {
+  const fab = $('#fabRand'); fab.classList.remove('rolling'); void fab.offsetWidth; fab.classList.add('rolling');
+  setInput(randomString(6 + Math.floor(Math.random() * 6), 2 + Math.floor(Math.random() * 3)), true);
+}
+
+$('#alphaPills').innerHTML = [2, 3, 4, 5].map(a => `<button data-a="${a}">${'abcde'.slice(0, a)}</button>`).join('');
+const syncRand = () => { $('#lenVal').textContent = ST.randLen; $$('#alphaPills button').forEach(b => b.classList.toggle('on', +b.dataset.a === ST.randAlpha)); };
+syncRand();
+$('#lenDec').onclick = () => { ST.randLen = clamp(ST.randLen - 1, 4, MAX_LEN); syncRand(); };
+$('#lenInc').onclick = () => { ST.randLen = clamp(ST.randLen + 1, 4, MAX_LEN); syncRand(); };
+$('#alphaPills').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ST.randAlpha = +b.dataset.a; syncRand(); } });
+$('#btnGenApply').onclick = () => { const g = randomString(ST.randLen, ST.randAlpha); closeModal(); setInput(g, true); };
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   WIRING & KEYBOARD SHORTCUTS
+   ═══════════════════════════════════════════════════════════════════════════ */
+$$('.mode-btn').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+$('#fabRand').onclick = quickRandomize;
+$('#fabInput').onclick = openModal;
+$('#ribbonBand').onclick = openModal;
+$('#fabOpenStudy').onclick = () => toggleStudy(true);
+$('#btnCollapse').onclick = () => toggleStudy(false);
+$$('.s-tab').forEach(b => b.onclick = () => setStudyTab(b.dataset.tab, true));
+$('#btnCodeJump').onclick = () => setStudyTab('code', true);
+
+$('#btnPlay').onclick = togglePlay;
+$('#btnNext').onclick = () => { pause(); go(ST.k + 1); };
+$('#btnPrev').onclick = () => { pause(); go(ST.k - 1); };
+$('#btnReset').onclick = () => { pause(); go(0); };
+$('#btnEnd').onclick = () => { pause(); ST.k = Math.max(0, ST.steps.length - 2); go(ST.steps.length - 1); };
+$('#btnSpd').onclick = () => setSpeed(SPEEDS[(SPEEDS.indexOf(ST.speed) + 1) % SPEEDS.length]);
+
+customIn.addEventListener('input', validateInput);
+customIn.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && validateInput()) { closeModal(); setInput(customIn.value, true); }
+  if (e.key === 'Escape') closeModal();
+  e.stopPropagation();
+});
+$('#btnApply').onclick = () => { if (validateInput()) { closeModal(); setInput(customIn.value, true); } };
+inputModal.addEventListener('click', e => { if (e.target === inputModal) closeModal(); });
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key, low = k.toLowerCase();
+  if (k === 'Escape') {
+    if (inputModal.classList.contains('open')) closeModal();
+    else if (ST.studyOpen) toggleStudy(false);
+    return;
+  }
+  if (inputModal.classList.contains('open')) return;
+  if (k === ' ') { e.preventDefault(); togglePlay(); }
+  else if (k === 'ArrowRight') { e.preventDefault(); pause(); go(ST.k + 1); }
+  else if (k === 'ArrowLeft') { e.preventDefault(); pause(); go(ST.k - 1); }
+  else if (low === 'r' || k === 'Home') { pause(); go(0); }
+  else if (k === 'End') { pause(); ST.k = Math.max(0, ST.steps.length - 2); go(ST.steps.length - 1); }
+  else if (k === '1') setMode('brute');
+  else if (k === '2') setMode('dp');
+  else if (k === '3') setMode('expand');
+  else if (k === '4') setMode('manacher');
+  else if (low === 'd') quickRandomize();
+  else if (low === 'i') { e.preventDefault(); openModal(); }
+  else if (low === 'e') { if (ST.studyOpen && ST.tab === 'explain') toggleStudy(false); else setStudyTab('explain', true); }
+  else if (low === 'c') { if (ST.studyOpen && ST.tab === 'code') toggleStudy(false); else setStudyTab('code', true); }
+  else if (low === 'm') { if (ST.studyOpen && ST.tab === 'mem') toggleStudy(false); else setStudyTab('mem', true); }
+  else if (low === 'v' && ST.mode === 'dp') {
+    ST.dpView = ST.dpView === 'table' ? 'pyr' : 'table';
+    $$('#dpToggle button').forEach(x => x.classList.toggle('on', x.dataset.v === ST.dpView));
+    layoutMatrix(true); renderMatrix(ST.steps[ST.k]);
+  }
+  else if (k === '+' || k === '=') setSpeed(SPEEDS[Math.min(3, SPEEDS.indexOf(ST.speed) + 1)]);
+  else if (k === '-') setSpeed(SPEEDS[Math.max(0, SPEEDS.indexOf(ST.speed) - 1)]);
+});
+
+let rRaf = null;
+const onResize = () => { cancelAnimationFrame(rRaf); rRaf = requestAnimationFrame(() => { resizeVfx(); relayoutStage(); }); };
+window.addEventListener('resize', onResize);
+new ResizeObserver(onResize).observe($('#canvasPane'));
+window.__katexReady = () => { if (ST.steps.length) { buildModeStatic(); renderAll(); } };
+document.fonts?.ready.then(relayoutStage);
+
+/* BOOT */
+if (innerWidth < 1120) { ST.studyOpen = false; studio.classList.add('study-closed'); }
+setStudyTab('explain', ST.studyOpen);
+buildRibbon(); buildMatrix(); buildExpandUnified(); buildManacher();
+setMode('dp');
+})();
+</script>
+</body>
+</html>
